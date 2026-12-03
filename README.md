@@ -15,17 +15,27 @@ tmspl-web-automation/
 ├── playwright.config.ts    # browsers, base URL, reports, retries
 ├── tsconfig.json           # TypeScript settings
 ├── src/
-│   ├── data/siteData.ts    # ALL expected values (URLs, texts, limits)
+│   ├── data/               # ALL expected values (URLs, texts, limits)
+│   │   ├── siteData.ts     #   general: pages, links, contact form
+│   │   ├── products.ts     #   Products module
+│   │   └── services.ts     #   What We Do module (+ known issues per page)
 │   └── pages/              # Page Objects: locators + actions per page
-│       ├── BasePage.ts     # shared: open page, close cookie banner, links
+│       ├── BasePage.ts     # shared: open page, cookie banner, links,
+│       │                   #   images without alt, console errors (own site only)
 │       ├── HomePage.ts
-│       └── ContactPage.ts
+│       ├── ContactPage.ts
+│       ├── ProductPage.ts  # one object for all product pages
+│       └── ServicePage.ts  # one object for all service pages
 ├── tests/
 │   ├── smoke/              # @smoke  – quick checks, run on every change
 │   │   ├── pages.spec.ts
 │   │   └── home.spec.ts
-│   └── contact/            # @regression – full module checks
-│       └── contact-form.spec.ts
+│   ├── contact/            # @regression – full module checks
+│   │   └── contact-form.spec.ts
+│   ├── products/
+│   │   └── products.spec.ts
+│   └── services/
+│       └── services.spec.ts
 └── reports/html/           # HTML report after a run (not committed)
 ```
 
@@ -160,13 +170,42 @@ Example: **a new page with its own checks** (e.g. the Careers form):
 | TC-CU-004 | Contact | Product choice shows Product list only | @regression |
 | TC-CU-005 | Contact | Field types and max lengths | @regression |
 | TC-CU-006 | Contact | Office e-mail and phone links | @regression |
+| TC-PR-001 | Products | Page opens (200) with the right title – per product | @regression |
+| TC-PR-002 | Products | Product name is the only H1 – per product | @regression |
+| TC-PR-003 | Products | Meta description present (50+ chars) – per product | @regression |
+| TC-PR-004 | Products | Brochure / presentation files download (200 + PDF/PPTX) – per product | @regression |
+| TC-PR-005 | Products | Book a Meeting links to Outlook booking – per product | @regression |
+| TC-PR-006 | Products | No browser console errors – per product | @regression |
+| TC-PR-007 | Products | Every image has an alt attribute – per product | @regression |
+| TC-PR-008 | Products | Products menu links to every product (incl. TicketBoard) | @regression |
+| TC-PR-009 | Products | TicketBoard external site opens | @regression |
+| TC-PR-010 | Products | GreenDots role tabs each show their content | @regression |
 
-Each test runs on **desktop** and **mobile** (Pixel 7) → 32 runs.
+| TC-SV-001 | What We Do | Page opens (200) with the right title – per service | @regression |
+| TC-SV-002 | What We Do | Service name is the only H1 – per service | @regression |
+| TC-SV-003 | What We Do | Meta description present – per service | @regression |
+| TC-SV-004 | What We Do | Book a Meeting links to Outlook booking – per service | @regression |
+| TC-SV-005 | What We Do | One Pager EN / Dutch / Spanish opens the download pop-up for the right PDF (never submitted) – per service | @regression |
+| TC-SV-006 | What We Do | Every image has an alt attribute – per service | @regression |
+| TC-SV-007 | What We Do | No console errors from our own site – per service | @regression |
+| TC-SV-008 | What We Do | Menu links to all 21 service pages | @regression |
+
+Products checked: ClubSoft, UniSys, GreenDots, Waste Hero (list in `src/data/products.ts`).
+Services checked: all 21 in the What We Do menu (list in `src/data/services.ts`).
+TC-SV-001…007 are **steps inside one test per service** (open the HTML report to see each step).
+Each test runs on **desktop** and **mobile** (Pixel 7) → 138 runs in total (~5 min).
+
+**Known issues:** a page with a known bug lists it in its data file (`knownIssues`).
+The test then checks the bug is *still there* and shows a "known issue" label in the report.
+When developers fix it, that step fails with "seems FIXED … remove it" → delete it from the list.
+
+**Console errors:** only errors coming from www.tmspl.com count. Third-party tools
+(HubSpot chat, analytics, Cookiebot) log their own errors that our team cannot fix.
 
 ### Next modules to automate (backlog)
 
-1. Products – each product page opens (ClubSoft, UniSys, GreenDots, Waste Hero; TicketBoard is an external site)
-2. What We Do – all service pages open
+1. ~~Products~~ ✅ done 3 Dec 2026
+2. ~~What We Do – all service pages~~ ✅ done 3 Dec 2026
 3. Footer newsletter form – fields and validation (no submit on live)
 4. Mobile hamburger menu
 5. Language switcher (English-US, Français, Nederlands, Español, English-UK)
@@ -184,6 +223,20 @@ Each test runs on **desktop** and **mobile** (Pixel 7) → 32 runs.
 - Contact form labels are read twice by screen readers ("Full Name* Full Name*").
 - Contact form uses Cloudflare Turnstile → real submits from automation are blocked.
 - `https://tmspl.com` (without www) did not load from the office network.
+- Cookie banner "Show details" shows raw placeholder labels: `[#IABV2_LABEL_PURPOSES#]`,
+  `[#IABV2_LABEL_FEATURES#]`, `[#IABV2_LABEL_PARTNERS#]` (Cookiebot IAB texts not configured).
+- Page scripts start only after Cookiebot releases them, a moment after page load –
+  e.g. GreenDots role tabs ignore clicks in the first second (tests retry the click).
+- **Social Media Marketing** service page: no H1 and no meta description (SEO).
+- **BIM & MEP** service page: two H1s ("BIM & MEP" and "MEP Engineering & Design").
+- **Website Development** returned *502 Hosting Server Connect Timeout* (Sucuri firewall)
+  once when 21 service pages were opened at the same time; fine on its own. Server may
+  struggle under load – keep test workers at 4.
+- One Pager download pop-up: Escape key is disabled and the × close button has no
+  accessible name (keyboard / screen-reader users).
+- One Pager PDF ids are named inconsistently: `-en` vs `-dutch` / `-spanish`.
+- HubSpot chat widget logs CORS errors in the console (third-party, harmless).
+- Home "Our Services" section shows 20 services; the menu has 21 (DPDP Compliance missing on Home).
 
 ---
 
