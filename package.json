@@ -1,0 +1,26 @@
+{
+  "name": "tmspl-web-automation",
+  "version": "1.0.0",
+  "description": "Playwright + TypeScript UI automation for www.tmspl.com",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:regression": "playwright test --grep @regression",
+    "test:desktop": "playwright test --project=desktop",
+    "test:headed": "playwright test --project=desktop --headed",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report reports/html",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "dotenv": "^18.0.10",
+    "typescript": "^7.0.2"
+  },
+  "private": true
+}
