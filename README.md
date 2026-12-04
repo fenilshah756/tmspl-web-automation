@@ -18,14 +18,19 @@ tmspl-web-automation/
 │   ├── data/               # ALL expected values (URLs, texts, limits)
 │   │   ├── siteData.ts     #   general: pages, links, contact form
 │   │   ├── products.ts     #   Products module
-│   │   └── services.ts     #   What We Do module (+ known issues per page)
+│   │   ├── services.ts     #   What We Do module (+ known issues per page)
+│   │   ├── aboutUs.ts      #   About Us pages, leaders, partner logos
+│   │   └── navigation.ts   #   every menu journey (Home > menu > page)
+│   ├── components/
+│   │   └── MainMenu.ts     # the header menu: desktop drop-downs + mobile ☰
 │   └── pages/              # Page Objects: locators + actions per page
 │       ├── BasePage.ts     # shared: open page, cookie banner, links,
 │       │                   #   images without alt, console errors (own site only)
 │       ├── HomePage.ts
 │       ├── ContactPage.ts
 │       ├── ProductPage.ts  # one object for all product pages
-│       └── ServicePage.ts  # one object for all service pages
+│       ├── ServicePage.ts  # one object for all service pages
+│       └── AboutPage.ts    # one object for all About Us pages
 ├── tests/
 │   ├── smoke/              # @smoke  – quick checks, run on every change
 │   │   ├── pages.spec.ts
@@ -34,8 +39,14 @@ tmspl-web-automation/
 │   │   └── contact-form.spec.ts
 │   ├── products/
 │   │   └── products.spec.ts
-│   └── services/
-│       └── services.spec.ts
+│   ├── services/
+│   │   └── services.spec.ts
+│   ├── about/
+│   │   └── about-us.spec.ts
+│   ├── navigation/
+│   │   └── menu-navigation.spec.ts   # one test per menu page
+│   └── tour/
+│       └── site-tour.spec.ts         # @tour – ONE test visiting every page in a row
 └── reports/html/           # HTML report after a run (not committed)
 ```
 
@@ -76,12 +87,19 @@ In VS Code install the extension **Playwright Test for VSCode** (Microsoft).
 
 | Command | What it does |
 |---|---|
-| `npm test` | All tests, desktop + mobile |
+| `npm run test:all` | **Everything in one go**: every module + site tour, desktop + mobile, 232 runs (~10 min). Then `npm run report` |
+| `npm run test:all:desktop` | Everything in one go, desktop only (~5 min) |
+| `npm test` | All tests, desktop + mobile (except the long site tour) |
+| `npm run test:tour` | **Site tour**: one continuous visit of every page through the menu, in a visible Chrome (desktop, ~4 min) |
+| `npm run test:tour:mobile` | Same tour on a phone-size screen using the ☰ menu |
 | `npm run test:smoke` | Only `@smoke` tests |
 | `npm run test:regression` | Only `@regression` tests |
 | `npm run test:desktop` | Desktop browser only |
 | `npm run test:headed` | Desktop, browser visible on screen |
 | `npm run test:ui` | Interactive UI mode – best for learning and debugging |
+| `npm run test:ui:show` | UI mode **plus a real Chrome window** you can watch, one test at a time |
+| `npm run test:show` | Run desktop tests in a visible Chrome window, one at a time |
+| `SLOW_MO=700` in `.env.prod` | Slow motion: pause 0.7 s after each action while watching (set back to 0 after) |
 | `npm run report` | Open the last HTML report |
 | `npm run typecheck` | Check the TypeScript code for mistakes |
 | `npx playwright test tests/contact` | One folder |
@@ -151,6 +169,10 @@ Example: **a new page with its own checks** (e.g. the Careers form):
 4. Decide: **bug in the site** (log it) or **test needs updating** (fix locator/data).
 5. A test that fails only sometimes (slow network) is *flaky* – don't add sleeps;
    find what it waits for, or mark it `test.fixme()` and log a ticket.
+6. Every failed test is **retried once automatically** (twice on CI). If the retry passes,
+   the report shows it as **flaky** (orange), not failed. Example: on 4 Dec "Data Science"
+   (mobile) failed with `page.goto: Test timeout of 60000ms exceeded` because the site did
+   not answer in 60 s; it passed on re-run in 12 s. The same test flaky again and again = log it.
 
 ---
 
@@ -189,11 +211,26 @@ Example: **a new page with its own checks** (e.g. the Careers form):
 | TC-SV-006 | What We Do | Every image has an alt attribute – per service | @regression |
 | TC-SV-007 | What We Do | No console errors from our own site – per service | @regression |
 | TC-SV-008 | What We Do | Menu links to all 21 service pages | @regression |
+| TC-AB-001 | About Us | Page opens (200) with the right title – per page (Company, Vision, Values, Leadership, Partners) | @regression |
+| TC-AB-002 | About Us | Page name is the only H1 – per page | @regression |
+| TC-AB-003 | About Us | Meta description present – per page | @regression |
+| TC-AB-004 | About Us | Section headings shown (e.g. the 6 values, 4 vision pillars) – per page | @regression |
+| TC-AB-005 | About Us | Page is `lang="en-US"` and links to its FR / NL / ES / EN-UK versions – per page | @regression |
+| TC-AB-006 | About Us | Every translated version of the page opens (200) – per page | @regression |
+| TC-AB-007 | About Us | Every image file exists (200) – per page | @regression |
+| TC-AB-008 | About Us | Every image has an alt attribute – per page | @regression |
+| TC-AB-009 | About Us | Breadcrumb "Home" stays in English-US (**known issue**) – per page | @regression |
+| TC-AB-010 | About Us | No console errors from our own site – per page | @regression |
+| TC-AB-011 | About Us | Leadership: all 14 leaders with job title + LinkedIn (new tab, noopener) | @regression |
+| TC-AB-012 | About Us | Leadership: every photo has alt text (**known issue**) | @regression |
+| TC-AB-013 | About Us | Partners: 60+ logos, key partners (Siemens, Google, IBM, Microsoft, AWS …) shown | @regression |
+| TC-TOUR-001 | Site tour | One continuous visit: open tmspl.com → menu → page → Back → next page … all 41 pages, then logo check (known issue) | @tour |
+| TC-NV | Navigation | **Journey per menu page:** open tmspl.com → click menu (desktop drop-down / mobile ☰) → click page → right URL, no error page, right H1 – 41 journeys: About Us (5), Products (4 + TicketBoard in new tab), What We Do (21), Showcase (6), Careers (3), Contact Us | @regression |
 
 Products checked: ClubSoft, UniSys, GreenDots, Waste Hero (list in `src/data/products.ts`).
 Services checked: all 21 in the What We Do menu (list in `src/data/services.ts`).
-TC-SV-001…007 are **steps inside one test per service** (open the HTML report to see each step).
-Each test runs on **desktop** and **mobile** (Pixel 7) → 138 runs in total (~5 min).
+TC-SV-001…007 and TC-AB-001…013 are **steps inside one test per page** (open the HTML report to see each step).
+Each test runs on **desktop** and **mobile** (Pixel 7) → 232 runs with `npm run test:all` (~10 min).
 
 **Known issues:** a page with a known bug lists it in its data file (`knownIssues`).
 The test then checks the bug is *still there* and shows a "known issue" label in the report.
@@ -206,12 +243,17 @@ When developers fix it, that step fails with "seems FIXED … remove it" → del
 
 1. ~~Products~~ ✅ done 3 Dec 2026
 2. ~~What We Do – all service pages~~ ✅ done 3 Dec 2026
-3. Footer newsletter form – fields and validation (no submit on live)
-4. Mobile hamburger menu
-5. Language switcher (English-US, Français, Nederlands, Español, English-UK)
-6. Broken-link check across all pages
-7. Accessibility scan (`@axe-core/playwright`)
-8. Contact form submit + validation messages – **needs a staging site**
+3. ~~Menu navigation journeys (desktop + mobile ☰)~~ ✅ done 4 Dec 2026
+4. ~~Continuous site tour (`@tour`)~~ ✅ done 4 Dec 2026
+5. ~~About Us pages (Company, Vision, Values, Leadership, Partners)~~ ✅ done 4 Dec 2026
+6. Showcase (Success Story, Blog, Events, Videos, Customers, Industries)
+7. Careers (Vacancies, Culture, Benefits)
+8. Footer newsletter form – fields and validation (no submit on live)
+9. ~~Mobile hamburger menu~~ ✅ covered by menu navigation journeys (mobile)
+10. Language switcher (English-US, Français, Nederlands, Español, English-UK)
+11. Broken-link check across all pages
+12. Accessibility scan (`@axe-core/playwright`)
+13. Contact form submit + validation messages – **needs a staging site**
 
 ---
 
@@ -236,6 +278,24 @@ When developers fix it, that step fails with "seems FIXED … remove it" → del
   accessible name (keyboard / screen-reader users).
 - One Pager PDF ids are named inconsistently: `-en` vs `-dutch` / `-spanish`.
 - HubSpot chat widget logs CORS errors in the console (third-party, harmless).
+- Menu top items (About Us, Products …) have an empty link (`href=""`): clicked before the
+  page scripts start, they reload the page instead of opening the drop-down.
+- Mobile ☰ menu button has no accessible name (screen readers announce nothing).
+- **Logo switches language (English-US → English-UK)** – reproduced 4 Dec 2026, Chrome, fresh session:
+  1. Open `https://www.tmspl.com/` → server redirects (302) to `/en-us/` – language shows *English-US*.
+  2. Menu: About Us → Company (`/en-us/company-en/`).
+  3. Click the TM Systems logo (its link is always `/`).
+  4. Result: `https://www.tmspl.com/` is now served **without** the redirect → English-UK home,
+     language shows *English-UK*; the menu then leads to UK pages (`/vision/`, `/products/clubsoft/` …).
+  Expected: the logo keeps the visitor's language (`/en-us/`).
+  Note: if the visit *starts* on an inner page (e.g. a product page), the logo click is redirected
+  correctly – the language redirect only happens on the first visit to the home page.
+  Evidence: `reports/bug-evidence/logo-bug-after-click.png`.
+- The header "Contact Us" goes to `/en-us/contact-us/`, the Home "Get in Touch" to
+  `/contactus/` – two different contact pages.
+- About Us pages: the breadcrumb "Home" link is `https://www.tmspl.com` → English-UK home (same language bug as the logo).
+- Leadership page: 9 of 14 leader photos have an empty alt text; the LinkedIn icons are named only "linkedin" (all 14 the same).
+- Partners page: logo alt texts have typos ("paloato", "pholips", "Navidia", "adhua").
 - Home "Our Services" section shows 20 services; the menu has 21 (DPDP Compliance missing on Home).
 
 ---

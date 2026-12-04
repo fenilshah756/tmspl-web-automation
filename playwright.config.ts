@@ -22,7 +22,9 @@ export default defineConfig({
   testDir: './tests',
   timeout: 60_000,
   fullyParallel: true,
-  retries: process.env.CI ? 2 : 0,
+  // One automatic retry: the live site sometimes does not answer in time.
+  // A test that passes on retry is shown as "flaky" in the report (not hidden).
+  retries: process.env.CI ? 2 : 1,
   workers: process.env.CI ? 2 : 4,
   reporter: [['list'], ['html', { outputFolder: 'reports/html', open: 'never' }]],
   use: {
@@ -30,9 +32,17 @@ export default defineConfig({
     locale: 'en-GB',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    // Video of failed tests needs ffmpeg (npx playwright install ffmpeg).
-    // Off unless RECORD_VIDEO=true in the .env file; always on in CI.
-    video: process.env.CI || process.env.RECORD_VIDEO === 'true' ? 'retain-on-failure' : 'off',
+    // Video needs ffmpeg (npx playwright install ffmpeg). RECORD_VIDEO in the .env file:
+    //   false = no video | true = video of FAILED tests only | all = video of EVERY test
+    video:
+      process.env.RECORD_VIDEO === 'all'
+        ? 'on'
+        : process.env.CI || process.env.RECORD_VIDEO === 'true'
+          ? 'retain-on-failure'
+          : 'off',
+    // Slow motion: wait this many milliseconds after every action so you can watch it.
+    // Set SLOW_MO in the .env file (e.g. 700) when watching tests; keep 0 for normal runs.
+    launchOptions: { slowMo: Number(process.env.SLOW_MO ?? 0) },
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], channel } },

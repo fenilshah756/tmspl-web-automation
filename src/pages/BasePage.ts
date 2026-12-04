@@ -14,6 +14,8 @@ export class BasePage {
     const deny = this.page.getByRole('button', { name: 'Deny' });
     try {
       await deny.click({ timeout: 5_000 });
+      // Wait until the banner is really gone (the choice is saved)
+      await deny.waitFor({ state: 'hidden', timeout: 5_000 });
     } catch {
       // No banner shown (already answered) - nothing to do
     }
