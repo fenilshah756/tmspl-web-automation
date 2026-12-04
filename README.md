@@ -21,6 +21,7 @@ tmspl-web-automation/
 │   │   ├── services.ts     #   What We Do module (+ known issues per page)
 │   │   ├── aboutUs.ts      #   About Us pages, leaders, partner logos
 │   │   ├── showcase.ts     #   Showcase pages, filters, minimum counts, industries
+│   │   ├── careers.ts      #   Careers pages, job filters, apply e-mail, benefits
 │   │   └── navigation.ts   #   every menu journey (Home > menu > page)
 │   ├── components/
 │   │   └── MainMenu.ts     # the header menu: desktop drop-downs + mobile ☰
@@ -32,7 +33,8 @@ tmspl-web-automation/
 │       ├── ProductPage.ts  # one object for all product pages
 │       ├── ServicePage.ts  # one object for all service pages
 │       ├── AboutPage.ts    # one object for all About Us pages
-│       └── ShowcasePage.ts # one object for all Showcase pages
+│       ├── ShowcasePage.ts # one object for all Showcase pages
+│       └── CareersPage.ts  # Vacancies, Culture, Benefits + job pages
 ├── tests/
 │   ├── smoke/              # @smoke  – quick checks, run on every change
 │   │   ├── pages.spec.ts
@@ -47,6 +49,8 @@ tmspl-web-automation/
 │   │   └── about-us.spec.ts
 │   ├── showcase/
 │   │   └── showcase.spec.ts
+│   ├── careers/
+│   │   └── careers.spec.ts
 │   ├── navigation/
 │   │   └── menu-navigation.spec.ts   # one test per menu page
 │   └── tour/
@@ -60,8 +64,13 @@ tmspl-web-automation/
 2. Tests never contain locators → they come from `src/pages`.
 3. The base URL comes from `.env.<env>` → never typed in code.
 4. Every test title starts with a case ID (`TC-CU-003 ...`).
-5. **Live site:** never click *Submit* on a real form – it e-mails the sales team.
-   (The form is also protected by Cloudflare Turnstile, so a real submit needs staging.)
+5. **LIVE WEBSITE – tests only READ, they never create anything:**
+   - never submit the Contact form or the One Pager download form (they e-mail the sales team);
+   - never click **Book a Meeting** – only its link address is checked (it books a real Outlook appointment);
+   - never click **Apply Now** – only its e-mail address is checked;
+   - the One Pager pop-up is opened and closed with ×, never sent.
+   (Forms are also protected by Cloudflare Turnstile, so real submits need a staging site.)
+   Check before every commit: `git grep --untracked -nE "submit\(|requestSubmit" -- tests` must find nothing.
 6. No `waitForTimeout` / sleeps – use `expect(...)` which waits automatically.
 
 ---
@@ -91,7 +100,7 @@ In VS Code install the extension **Playwright Test for VSCode** (Microsoft).
 
 | Command | What it does |
 |---|---|
-| `npm run test:all` | **Everything in one go**: every module + site tour, desktop + mobile, 268 runs (~12 min). Then `npm run report` |
+| `npm run test:all` | **Everything in one go**: every module + site tour, desktop + mobile, 288 runs (~13 min). Then `npm run report` |
 | `npm run test:all:desktop` | Everything in one go, desktop only (~5 min) |
 | `npm test` | All tests, desktop + mobile (except the long site tour) |
 | `npm run test:tour` | **Site tour**: one continuous visit of every page through the menu, in a visible Chrome (desktop, ~4 min) |
@@ -241,13 +250,21 @@ Example: **a new page with its own checks** (e.g. the Careers form):
 | TC-SC-040 | Showcase | Videos: 10+ YouTube players with a YouTube address | @regression |
 | TC-SC-050 | Showcase | Customers: 150+ logos; logo alt text (**known issue**) | @regression |
 | TC-SC-060 | Showcase | Industries: all 17 industries listed | @regression |
+| TC-CR-001…005 | Careers | Per page (Vacancies, Culture, Benefits): opens (200) + title, one H1 (Culture: **known issue**, no H1), meta description, lang en-US + section headings, no console errors | @regression |
+| TC-CR-010 | Careers | Every job card: title → job page, View Details, department, location, job type, Apply Now = `mailto:jobs@tmspl.com` with "Job Application: <title>" (never clicked) | @regression |
+| TC-CR-011 | Careers | Location filter (India, Netherlands) shows only jobs there; "All Locations" resets | @regression |
+| TC-CR-012 | Careers | Job type filter (Full-time, Part Time) shows only jobs of that type; "All Types" resets | @regression |
+| TC-CR-013 | Careers | "N positions found" counter matches the jobs shown (**known issue**) | @regression |
+| TC-CR-014 | Careers | Every job page opens: H1 = job title, Apply Now e-mail, meta description (**known issue**) | @regression |
+| TC-CR-020 | Careers | Benefits: all 6 benefits listed | @regression |
+| TC-CR-021 | Careers | Culture: working conditions listed (flexible hours, 5 days, work from home, monthly activities) | @regression |
 | TC-TOUR-001 | Site tour | One continuous visit: open tmspl.com → menu → page → Back → next page … all 41 pages, then logo check (known issue) | @tour |
 | TC-NV | Navigation | **Journey per menu page:** open tmspl.com → click menu (desktop drop-down / mobile ☰) → click page → right URL, no error page, right H1 – 41 journeys: About Us (5), Products (4 + TicketBoard in new tab), What We Do (21), Showcase (6), Careers (3), Contact Us | @regression |
 
 Products checked: ClubSoft, UniSys, GreenDots, Waste Hero (list in `src/data/products.ts`).
 Services checked: all 21 in the What We Do menu (list in `src/data/services.ts`).
 TC-SV-001…007 and TC-AB-001…013 are **steps inside one test per page** (open the HTML report to see each step).
-Each test runs on **desktop** and **mobile** (Pixel 7) → 268 runs with `npm run test:all` (~12 min).
+Each test runs on **desktop** and **mobile** (Pixel 7) → 288 runs with `npm run test:all` (~13 min).
 
 **Known issues:** a page with a known bug lists it in its data file (`knownIssues`).
 The test then checks the bug is *still there* and shows a "known issue" label in the report.
@@ -264,7 +281,7 @@ When developers fix it, that step fails with "seems FIXED … remove it" → del
 4. ~~Continuous site tour (`@tour`)~~ ✅ done 4 Dec 2026
 5. ~~About Us pages (Company, Vision, Values, Leadership, Partners)~~ ✅ done 4 Dec 2026
 6. ~~Showcase (Success Story, Blog, Events, Videos, Customers, Industries)~~ ✅ done 4 Dec 2026
-7. Careers (Vacancies, Culture, Benefits)
+7. ~~Careers (Vacancies, Culture, Benefits)~~ ✅ done 4 Dec 2026
 8. Footer newsletter form – fields and validation (no submit on live)
 9. ~~Mobile hamburger menu~~ ✅ covered by menu navigation journeys (mobile)
 10. Language switcher (English-US, Français, Nederlands, Español, English-UK)
@@ -322,6 +339,13 @@ When developers fix it, that step fails with "seems FIXED … remove it" → del
   the English-US Home counters say "22+ countries" and "1,000+ customers".
 - **Blog**: 6 posts are in the "Uncategorized" category; Success Story has one story with no service
   (it does not appear under any filter).
+- **Vacancies**: the counter always says "25 positions found" – only 5 jobs are listed, and the number
+  does not change when filtering (e.g. Netherlands shows 2 jobs, counter still 25).
+- **Vacancies**: filter "Part Time" shows an empty list with no message ("no positions found") –
+  the visitor sees a blank area.
+- **Vacancies**: "Databricks Engineer" and "Sales Development Executive" cards show an empty experience line.
+- **Job pages** (`/en-us/vacancies/...`): no meta description (SEO).
+- **Culture** page has no H1 ("Culture" is an H2) (SEO).
 - Home "Our Services" section shows 20 services; the menu has 21 (DPDP Compliance missing on Home).
 
 ---
