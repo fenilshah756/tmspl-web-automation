@@ -22,9 +22,14 @@ tmspl-web-automation/
 │   │   ├── aboutUs.ts      #   About Us pages, leaders, partner logos
 │   │   ├── showcase.ts     #   Showcase pages, filters, minimum counts, industries
 │   │   ├── careers.ts      #   Careers pages, job filters, apply e-mail, benefits
+│   │   ├── languages.ts    #   5 languages, translated menu, same page in every language
+│   │   ├── links.ts        #   broken-link check: settings, skipped sites, sitemap known issues
 │   │   └── navigation.ts   #   every menu journey (Home > menu > page)
 │   ├── components/
-│   │   └── MainMenu.ts     # the header menu: desktop drop-downs + mobile ☰
+│   │   ├── MainMenu.ts     # the header menu: desktop drop-downs + mobile ☰
+│   │   └── LanguageSwitcher.ts # language drop-down at the top right
+│   ├── helpers/
+│   │   └── linkChecker.ts  # reads links/images from a page and checks each address (read only)
 │   └── pages/              # Page Objects: locators + actions per page
 │       ├── BasePage.ts     # shared: open page, cookie banner, links,
 │       │                   #   images without alt, console errors (own site only)
@@ -51,6 +56,10 @@ tmspl-web-automation/
 │   │   └── showcase.spec.ts
 │   ├── careers/
 │   │   └── careers.spec.ts
+│   ├── languages/
+│   │   └── language-switcher.spec.ts
+│   ├── links/
+│   │   └── broken-links.spec.ts      # every link + image on every menu/footer page, and the sitemap
 │   ├── navigation/
 │   │   └── menu-navigation.spec.ts   # one test per menu page
 │   └── tour/
@@ -100,9 +109,10 @@ In VS Code install the extension **Playwright Test for VSCode** (Microsoft).
 
 | Command | What it does |
 |---|---|
-| `npm run test:all` | **Everything in one go**: every module + site tour, desktop + mobile, 288 runs (~13 min). Then `npm run report` |
+| `npm run test:all` | **Everything in one go**: every module + site tour, desktop + mobile, 332 tests: 323 run, 9 skipped (~18 min). Then `npm run report` |
 | `npm run test:all:desktop` | Everything in one go, desktop only (~5 min) |
 | `npm test` | All tests, desktop + mobile (except the long site tour) |
+| `npm run test:links` | **Broken-link check** only (desktop, ~6 min) |
 | `npm run test:tour` | **Site tour**: one continuous visit of every page through the menu, in a visible Chrome (desktop, ~4 min) |
 | `npm run test:tour:mobile` | Same tour on a phone-size screen using the ☰ menu |
 | `npm run test:smoke` | Only `@smoke` tests |
@@ -258,13 +268,29 @@ Example: **a new page with its own checks** (e.g. the Careers form):
 | TC-CR-014 | Careers | Every job page opens: H1 = job title, Apply Now e-mail, meta description (**known issue**) | @regression |
 | TC-CR-020 | Careers | Benefits: all 6 benefits listed | @regression |
 | TC-CR-021 | Careers | Culture: working conditions listed (flexible hours, 5 days, work from home, monthly activities) | @regression |
+| TC-LS-001 | Languages | Switcher shows "English-US" and lists Français, Nederlands, Español, English-UK | @regression |
+| TC-LS-002 | Languages | Per page (Home, Company, ClubSoft, Agentic AI, Vacancies, Contact Us): switch US → FR → NL → ES → UK → US; each time the same page in that language (address, `<html lang>`, switcher label, H1, menu translated). Home → English-UK = **known issue** | @regression |
+| TC-LS-003 | Languages | Logo on a page in language X goes to the Home page in language X (**known issue** for US, FR, NL, ES) | @regression |
+| TC-LS-004 | Languages | Dutch menu fully in Dutch (**known issue**: "Carrières") | @regression |
+| TC-BL-001 | Broken links | Home page incl. top menu and footer: every link and image answers (no 404/500, page links do not open an image file) | @regression |
+| TC-BL-002 | Broken links | One test per menu (About Us, Products, What We Do, Showcase, Careers, Contact Us): open every page, check every link and image in the page content | @regression |
+| TC-BL-003 | Broken links | Pages linked only from the footer (privacy, cookies, terms, HTML site map, latest posts …) – read from the footer, so new footer links are included | @regression |
+| TC-BL-004 | Broken links | Every address in `sitemap_index.xml` opens a page (**known issues**: 15 answer 404, 6 open an image) | @regression |
 | TC-TOUR-001 | Site tour | One continuous visit: open tmspl.com → menu → page → Back → next page … all 41 pages, then logo check (known issue) | @tour |
 | TC-NV | Navigation | **Journey per menu page:** open tmspl.com → click menu (desktop drop-down / mobile ☰) → click page → right URL, no error page, right H1 – 41 journeys: About Us (5), Products (4 + TicketBoard in new tab), What We Do (21), Showcase (6), Careers (3), Contact Us | @regression |
 
 Products checked: ClubSoft, UniSys, GreenDots, Waste Hero (list in `src/data/products.ts`).
 Services checked: all 21 in the What We Do menu (list in `src/data/services.ts`).
 TC-SV-001…007 and TC-AB-001…013 are **steps inside one test per page** (open the HTML report to see each step).
-Each test runs on **desktop** and **mobile** (Pixel 7) → 288 runs with `npm run test:all` (~13 min).
+Each test runs on **desktop** and **mobile** (Pixel 7) → 332 tests with `npm run test:all` (~18 min).
+Broken-link tests run on **desktop only** (the 9 mobile copies show as *skipped*: links are the same on a phone).
+
+**Broken links – how they are judged** (settings in `src/data/links.ts`):
+- Our site: any answer 400 or higher = broken; a page link that ends on an image/PDF = broken.
+- Other websites: only 404/410 = broken. LinkedIn, Instagram, Google Maps … often refuse robots (403/429/999 or
+  no answer) → shown as a `link unchecked` note in the report, **not** a failure. Check those by hand if needed.
+- *Book a Meeting* (outlook.office.com) is never opened (live site). No link is ever clicked; addresses are only requested.
+- Each address is tried twice before it counts as broken (the live site sometimes answers 502 for a moment).
 
 **Known issues:** a page with a known bug lists it in its data file (`knownIssues`).
 The test then checks the bug is *still there* and shows a "known issue" label in the report.
@@ -284,8 +310,8 @@ When developers fix it, that step fails with "seems FIXED … remove it" → del
 7. ~~Careers (Vacancies, Culture, Benefits)~~ ✅ done 4 Dec 2026
 8. Footer newsletter form – fields and validation (no submit on live)
 9. ~~Mobile hamburger menu~~ ✅ covered by menu navigation journeys (mobile)
-10. Language switcher (English-US, Français, Nederlands, Español, English-UK)
-11. Broken-link check across all pages
+10. ~~Language switcher (English-US, Français, Nederlands, Español, English-UK)~~ ✅ done 4 Dec 2026
+11. ~~Broken-link check across all pages~~ ✅ done 4 Dec 2026
 12. Accessibility scan (`@axe-core/playwright`)
 13. Contact form submit + validation messages – **needs a staging site**
 
@@ -346,6 +372,18 @@ When developers fix it, that step fails with "seems FIXED … remove it" → del
 - **Vacancies**: "Databricks Engineer" and "Sales Development Executive" cards show an empty experience line.
 - **Job pages** (`/en-us/vacancies/...`): no meta description (SEO).
 - **Culture** page has no H1 ("Culture" is an H2) (SEO).
+- **Language switcher on Home**: choosing *English-UK* does nothing – it links to `/`, which the server
+  redirects (302) back to `/en-us/`. Visitors on the Home page cannot switch to English-UK. (Works on other pages.)
+- **Logo in every language** links to `https://www.tmspl.com` (English-UK home): French, Dutch, Spanish and
+  English-US visitors are switched to English when they click the logo.
+- **Dutch menu** shows the French word **"Carrières"** (all other Dutch menu items are Dutch).
+- Page titles use two styles: "Company | TM Systems" (English) vs "Entreprise - TM Systems" (FR/NL/ES).
+- **Sitemap is out of date** (`/sitemap_index.xml`, made with a free online generator, lastmod 21 Jan 2025):
+  of 86 addresses, 15 answer **404** (e.g. `/cybersecurity/`, `/mobile-apps/`, `/terms-conditions/`, 5 old events,
+  6 success stories) and 6 **redirect to an image** instead of a page (e.g. `/bim-and-mep/` → `BIM-MEP.svg`,
+  `/success-stories/rolex-rings/` → `Rolex-Rings.jpg`). 47 more only work through a redirect. Google reads this file,
+  so it should be regenerated (Yoast can make it automatically). Full list in `src/data/links.ts`.
+- Links inside the site itself: **no broken links found** (4 Dec 2026: ~870 links and images on 78 pages).
 - Home "Our Services" section shows 20 services; the menu has 21 (DPDP Compliance missing on Home).
 
 ---

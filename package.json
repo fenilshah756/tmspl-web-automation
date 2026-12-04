@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test:ui:show": "playwright test --ui --headed --workers=1",
     "test:show": "playwright test --project=desktop --headed --workers=1",
+    "test:links": "playwright test tests/links --project=desktop",
     "test:tour": "playwright test --grep @tour --project=desktop --headed",
     "test:tour:mobile": "playwright test --grep @tour --project=mobile --headed"
   },

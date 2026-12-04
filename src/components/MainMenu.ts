@@ -42,6 +42,16 @@ export class MainMenu {
     return this.topItem(name).locator('xpath=following-sibling::ul[contains(@class,"submenu")]');
   }
 
+  // Texts of the 6 top-level items, in the page's language (read from the desktop menu,
+  // which is also in the page on mobile, just hidden)
+  async topItemTexts(): Promise<string[]> {
+    return this.page.locator('nav.raven-adnav-menu-main').first().evaluate((nav) =>
+      [...nav.querySelectorAll('a.raven-menu-item')]
+        .filter((a) => !a.closest('ul.submenu'))
+        .map((a) => (a.textContent ?? '').trim()),
+    );
+  }
+
   // A link inside a drop-down, e.g. submenuLink('Products', 'ClubSoft')
   submenuLink(menu: string, item: string): Locator {
     return this.submenu(menu).locator('a').filter({ hasText: item }).first();
