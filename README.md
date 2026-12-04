@@ -20,6 +20,7 @@ tmspl-web-automation/
 │   │   ├── products.ts     #   Products module
 │   │   ├── services.ts     #   What We Do module (+ known issues per page)
 │   │   ├── aboutUs.ts      #   About Us pages, leaders, partner logos
+│   │   ├── showcase.ts     #   Showcase pages, filters, minimum counts, industries
 │   │   └── navigation.ts   #   every menu journey (Home > menu > page)
 │   ├── components/
 │   │   └── MainMenu.ts     # the header menu: desktop drop-downs + mobile ☰
@@ -30,7 +31,8 @@ tmspl-web-automation/
 │       ├── ContactPage.ts
 │       ├── ProductPage.ts  # one object for all product pages
 │       ├── ServicePage.ts  # one object for all service pages
-│       └── AboutPage.ts    # one object for all About Us pages
+│       ├── AboutPage.ts    # one object for all About Us pages
+│       └── ShowcasePage.ts # one object for all Showcase pages
 ├── tests/
 │   ├── smoke/              # @smoke  – quick checks, run on every change
 │   │   ├── pages.spec.ts
@@ -43,6 +45,8 @@ tmspl-web-automation/
 │   │   └── services.spec.ts
 │   ├── about/
 │   │   └── about-us.spec.ts
+│   ├── showcase/
+│   │   └── showcase.spec.ts
 │   ├── navigation/
 │   │   └── menu-navigation.spec.ts   # one test per menu page
 │   └── tour/
@@ -87,7 +91,7 @@ In VS Code install the extension **Playwright Test for VSCode** (Microsoft).
 
 | Command | What it does |
 |---|---|
-| `npm run test:all` | **Everything in one go**: every module + site tour, desktop + mobile, 232 runs (~10 min). Then `npm run report` |
+| `npm run test:all` | **Everything in one go**: every module + site tour, desktop + mobile, 268 runs (~12 min). Then `npm run report` |
 | `npm run test:all:desktop` | Everything in one go, desktop only (~5 min) |
 | `npm test` | All tests, desktop + mobile (except the long site tour) |
 | `npm run test:tour` | **Site tour**: one continuous visit of every page through the menu, in a visible Chrome (desktop, ~4 min) |
@@ -224,13 +228,26 @@ Example: **a new page with its own checks** (e.g. the Careers form):
 | TC-AB-011 | About Us | Leadership: all 14 leaders with job title + LinkedIn (new tab, noopener) | @regression |
 | TC-AB-012 | About Us | Leadership: every photo has alt text (**known issue**) | @regression |
 | TC-AB-013 | About Us | Partners: 60+ logos, key partners (Siemens, Google, IBM, Microsoft, AWS …) shown | @regression |
+| TC-SC-001…005 | Showcase | Per page (Success Story, Blog, Events, Videos, Customers, Industries): opens (200) + title, one H1, meta description, lang en-US, no console errors | @regression |
+| TC-SC-010 | Showcase | Success Story: 40+ story cards, each links to a story page | @regression |
+| TC-SC-011 | Showcase | Success Story: service filter (Agentic AI, Power BI, Website Development) shows only matching stories; "All Services" resets | @regression |
+| TC-SC-012 | Showcase | Success Story: every story page opens (200) | @regression |
+| TC-SC-013 | Showcase | Success Story: 6 shown first, "Load More Stories" shows all, then disappears | @regression |
+| TC-SC-020 | Showcase | Blog: 20+ posts, each with title, Read More and Facebook / X / LinkedIn share buttons | @regression |
+| TC-SC-021 | Showcase | Blog: category filter (Cybersecurity, Artificial Intelligence) shows only matching posts; "All Blog" resets | @regression |
+| TC-SC-022 | Showcase | Blog: every post opens (200) | @regression |
+| TC-SC-023 | Showcase | Blog: 6 shown first, "Load More Blogs" shows all, then disappears | @regression |
+| TC-SC-030 | Showcase | Events: "Where to find us" + at least one event shown | @regression |
+| TC-SC-040 | Showcase | Videos: 10+ YouTube players with a YouTube address | @regression |
+| TC-SC-050 | Showcase | Customers: 150+ logos; logo alt text (**known issue**) | @regression |
+| TC-SC-060 | Showcase | Industries: all 17 industries listed | @regression |
 | TC-TOUR-001 | Site tour | One continuous visit: open tmspl.com → menu → page → Back → next page … all 41 pages, then logo check (known issue) | @tour |
 | TC-NV | Navigation | **Journey per menu page:** open tmspl.com → click menu (desktop drop-down / mobile ☰) → click page → right URL, no error page, right H1 – 41 journeys: About Us (5), Products (4 + TicketBoard in new tab), What We Do (21), Showcase (6), Careers (3), Contact Us | @regression |
 
 Products checked: ClubSoft, UniSys, GreenDots, Waste Hero (list in `src/data/products.ts`).
 Services checked: all 21 in the What We Do menu (list in `src/data/services.ts`).
 TC-SV-001…007 and TC-AB-001…013 are **steps inside one test per page** (open the HTML report to see each step).
-Each test runs on **desktop** and **mobile** (Pixel 7) → 232 runs with `npm run test:all` (~10 min).
+Each test runs on **desktop** and **mobile** (Pixel 7) → 268 runs with `npm run test:all` (~12 min).
 
 **Known issues:** a page with a known bug lists it in its data file (`knownIssues`).
 The test then checks the bug is *still there* and shows a "known issue" label in the report.
@@ -246,7 +263,7 @@ When developers fix it, that step fails with "seems FIXED … remove it" → del
 3. ~~Menu navigation journeys (desktop + mobile ☰)~~ ✅ done 4 Dec 2026
 4. ~~Continuous site tour (`@tour`)~~ ✅ done 4 Dec 2026
 5. ~~About Us pages (Company, Vision, Values, Leadership, Partners)~~ ✅ done 4 Dec 2026
-6. Showcase (Success Story, Blog, Events, Videos, Customers, Industries)
+6. ~~Showcase (Success Story, Blog, Events, Videos, Customers, Industries)~~ ✅ done 4 Dec 2026
 7. Careers (Vacancies, Culture, Benefits)
 8. Footer newsletter form – fields and validation (no submit on live)
 9. ~~Mobile hamburger menu~~ ✅ covered by menu navigation journeys (mobile)
@@ -296,6 +313,15 @@ When developers fix it, that step fails with "seems FIXED … remove it" → del
 - About Us pages: the breadcrumb "Home" link is `https://www.tmspl.com` → English-UK home (same language bug as the logo).
 - Leadership page: 9 of 14 leader photos have an empty alt text; the LinkedIn icons are named only "linkedin" (all 14 the same).
 - Partners page: logo alt texts have typos ("paloato", "pholips", "Navidia", "adhua").
+- **Customers** page: 180 of 185 customer logos have an empty alt text (screen readers skip them).
+- **Events** page: the only event shown is *ONE Conference 2026, 6–7 Oct* – already past; two placeholder
+  events ("Cybersecurity Summit 2026", "Cloud & DevOps Webinar") are in the page but hidden on every device.
+- **Videos** page: YouTube players are blocked by Cookiebot until the visitor accepts *marketing* cookies –
+  visitors who click Deny see no videos (only the title links to YouTube).
+- **Numbers don't match**: Customers page says "12+ countries" and its meta description "200+ customers";
+  the English-US Home counters say "22+ countries" and "1,000+ customers".
+- **Blog**: 6 posts are in the "Uncategorized" category; Success Story has one story with no service
+  (it does not appear under any filter).
 - Home "Our Services" section shows 20 services; the menu has 21 (DPDP Compliance missing on Home).
 
 ---
