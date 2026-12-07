@@ -47,5 +47,16 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], channel } },
     { name: 'mobile', use: { ...devices['Pixel 7'], channel } },
+    // Other browsers: the smoke tests only (do the pages open and work), not the whole suite.
+    // Microsoft Edge is already on every Windows PC, so no download is needed.
+    { name: 'edge', testMatch: 'smoke/**', use: { ...devices['Desktop Edge'], channel: 'msedge' } },
+    // Firefox and Safari (WebKit) need a one-time download: npx playwright install firefox webkit
+    // Then set EXTRA_BROWSERS=true in the .env file and run: npx playwright test --project=firefox --project=safari
+    ...(process.env.EXTRA_BROWSERS === 'true'
+      ? [
+          { name: 'firefox', testMatch: 'smoke/**', use: { ...devices['Desktop Firefox'] } },
+          { name: 'safari', testMatch: 'smoke/**', use: { ...devices['Desktop Safari'] } },
+        ]
+      : []),
   ],
 });

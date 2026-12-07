@@ -26,13 +26,22 @@ tmspl-web-automation/
 │   │   ├── accessibility.ts #  axe scan: WCAG level, skipped third-party parts, known issues per page
 │   │   ├── footer.ts       #   footer per language: form labels, contact links, legal links, known issues
 │   │   ├── links.ts        #   broken-link check: settings, skipped sites, sitemap known issues
+│   │   ├── translations.ts #   translated pages: language codes, known issues per page + language
+│   │   ├── headerTools.ts  #   dark mode + accessibility toolbar: switches, colours, texts per language
+│   │   ├── cookies.ts      #   cookie banner: buttons, categories, video page, language known issues
+│   │   ├── contentPages.ts #   stories, posts, legal pages, 404 page: minimum words, known issues
+│   │   ├── visual.ts       #   visual comparison: pages, masked/hidden moving parts, allowed difference
+│   │   ├── seoSpeed.ts     #   SEO rules (title/description length), speed limits, known issues per page
 │   │   └── navigation.ts   #   every menu journey (Home > menu > page)
 │   ├── components/
 │   │   ├── MainMenu.ts     # the header menu: desktop drop-downs + mobile ☰
 │   │   ├── LanguageSwitcher.ts # language drop-down at the top right
+│   │   ├── HeaderTools.ts  # dark-mode button + accessibility toolbar
+│   │   ├── CookieBanner.ts # Cookiebot banner + the small cookie icon (consent widget)
 │   │   └── Footer.ts       # the footer (read only: no submit, no Book a Meeting click)
 │   ├── helpers/
-│   │   └── linkChecker.ts  # reads links/images from a page and checks each address (read only)
+│   │   ├── linkChecker.ts  # reads links/images from a page and checks each address (read only)
+│   │   └── pageFacts.ts    # reads title, H1, description, share image, canonical … from a page's HTML
 │   └── pages/              # Page Objects: locators + actions per page
 │       ├── BasePage.ts     # shared: open page, cookie banner, links,
 │       │                   #   images without alt, console errors (own site only)
@@ -67,6 +76,19 @@ tmspl-web-automation/
 │   │   └── footer.spec.ts
 │   ├── links/
 │   │   └── broken-links.spec.ts      # every link + image on every menu/footer page, and the sitemap
+│   ├── translations/
+│   │   └── translated-pages.spec.ts  # FR / NL / ES / UK version of every menu page
+│   ├── header/
+│   │   └── header-tools.spec.ts      # dark mode + accessibility toolbar
+│   ├── cookies/
+│   │   └── cookie-banner.spec.ts     # Deny / Allow selection / Allow all and what each one loads
+│   ├── content/
+│   │   └── content-pages.spec.ts     # every success story, blog post, legal page, 404 page
+│   ├── seo/
+│   │   └── seo-speed.spec.ts         # SEO basics of every menu page, robots.txt, speed per page
+│   ├── visual/
+│   │   ├── visual.spec.ts            # @visual – pictures of key pages compared with references
+│   │   └── visual.spec.ts-snapshots/ #   the reference pictures (per page, screen, operating system)
 │   ├── navigation/
 │   │   └── menu-navigation.spec.ts   # one test per menu page
 │   └── tour/
@@ -116,11 +138,15 @@ In VS Code install the extension **Playwright Test for VSCode** (Microsoft).
 
 | Command | What it does |
 |---|---|
-| `npm run test:all` | **Everything in one go**: every module + site tour, desktop + mobile, 434 tests: 380 run, 54 skipped (~20 min). Then `npm run report` |
+| `npm run test:all` | **Everything in one go**: every module + site tour, desktop + mobile, + Edge smoke, 692 tests: 541 run, 151 skipped (~40 min). Then `npm run report` |
 | `npm run test:all:desktop` | Everything in one go, desktop only (~5 min) |
-| `npm test` | All tests, desktop + mobile (except the long site tour) |
+| `npm test` | All tests, desktop + mobile + Edge smoke (except the long site tour and the visual comparison) |
 | `npm run test:links` | **Broken-link check** only (desktop, ~6 min) |
 | `npm run test:a11y` | **Accessibility scan** only (desktop, ~2.5 min). Open the report: each test has `axe-results.json` with every problem found |
+| `npm run test:seo` | **SEO basics + page speed** only (desktop, ~1.5 min). Each speed test shows the measured times in the report |
+| `npm run test:visual` | **Visual comparison** only (desktop + mobile, ~1 min). On a failure the report shows expected / actual / diff pictures |
+| `npm run test:visual:update` | Make new reference pictures – only after an **intended** design change (look at them before committing) |
+| `npm run test:browsers` | Smoke tests in **Microsoft Edge** (already on every Windows PC) |
 | `npm run test:tour` | **Site tour**: one continuous visit of every page through the menu, in a visible Chrome (desktop, ~4 min) |
 | `npm run test:tour:mobile` | Same tour on a phone-size screen using the ☰ menu |
 | `npm run test:smoke` | Only `@smoke` tests |
@@ -287,19 +313,49 @@ Example: **a new page with its own checks** (e.g. the Careers form):
 | TC-BL-002 | Broken links | One test per menu (About Us, Products, What We Do, Showcase, Careers, Contact Us): open every page, check every link and image in the page content | @regression |
 | TC-BL-003 | Broken links | Pages linked only from the footer (privacy, cookies, terms, HTML site map, latest posts …) – read from the footer, so new footer links are included | @regression |
 | TC-BL-004 | Broken links | Every address in `sitemap_index.xml` opens a page (**known issues**: 15 answer 404, 6 open an image) | @regression |
+| TC-TR-001 | Translated pages | Per menu page (40) + Home: the French, Dutch, Spanish and English-UK version (found via `hreflang`) opens, has the right page language, switcher label and translated menu, one translated H1, a title and meta description, a link back to English-US, no broken images, no own-site console errors. **Known issues** in `src/data/translations.ts` | @regression |
+| TC-HT-001 | Header tools | Dark mode switches on, the next page opens dark, switches off again | @regression |
+| TC-HT-002 | Header tools | Accessibility toolbar opens and closes with × (**known issue**: Esc does not close it) | @regression |
+| TC-HT-003 | Header tools | Every accessibility switch (keyboard, animations, contrast, bigger/smaller text, readable font, mark titles, underline links) changes the page and can be switched off | @regression |
+| TC-HT-004 | Header tools | A switched-on option is remembered after reloading the page | @regression |
+| TC-HT-005 | Header tools | Toolbar texts per language (**known issues**: FR "Contrast", NL + ES in English) | @regression |
+| TC-CK-001…006 | Cookie banner | First visit shows the banner (3 buttons, 4 categories); **Deny** = only necessary cookies and videos stay blocked; **Allow all** = videos + chat load; **Allow selection** = only the chosen category; the cookie icon lets visitors change their choice; Details tab lists every cookie (**known issue**: 18 "Unclassified") | @regression |
+| TC-CK-007 | Cookie banner | Banner language on FR / NL / ES pages (**known issue**: always English) | @regression |
+| TC-CP-001 | Content | Every success story (read from the Success Story page): opens, one H1, description, share image, canonical, ≥ 120 words, images have alt | @regression |
+| TC-CP-002 | Content | Every blog post (read from the Blog page): same checks, ≥ 300 words, publish date | @regression |
+| TC-CP-003 | Content | Legal pages in 5 languages (site map, privacy, cookies, terms – from the footer data): open, right language, description, H1, real content | @regression |
+| TC-CP-004 | Content | Cookie Policy shows Cookiebot's automatic cookie list (**known issue**: it does not) | @regression |
+| TC-CP-005 | Content | "Page not found" in 5 languages: server answers 404, menu + footer, friendly message, button home (**known issues**: no H1, English only, button goes to /en-us/) | @regression |
+| TC-SEO-001 | SEO | Every menu page (41): opens, not `noindex`, canonical = itself, title 10–60 characters, description 50–160, share image (og:image), one H1, images have alt. **Known issues** in `src/data/seoSpeed.ts` | @regression |
+| TC-SEO-002 | SEO | `robots.txt` lets Google in and names the sitemap; the sitemap opens and lists pages | @regression |
+| TC-SPD-001 | Speed | Per menu page, empty cache (first visit): server answers ≤ 4 s, loaded ≤ 8 s, ≤ 4 MB, ≤ 230 files. Measured values are shown in the report (**known issues**: Success Story 7 MB, Customers 5 MB) | @regression |
+| TC-VIS-001 | Visual | Picture of the top of the page and of the footer for Home, Company, ClubSoft, Agentic AI, Vacancies, Contact Us, French Home, compared with the reference (max 2 % different pixels). Moving parts (carousels, counters, videos, Cloudflare box, Recent Insights, chat, cookie icon) are masked or hidden | @visual |
+| TC-HM / TC-SM (edge) | Other browsers | The smoke tests also run in **Microsoft Edge**. Firefox + Safari (WebKit): see `playwright.config.ts` (one-time download needed) | @smoke |
 | TC-TOUR-001 | Site tour | One continuous visit: open tmspl.com → menu → page → Back → next page … all 41 pages, then logo check (known issue) | @tour |
 | TC-NV | Navigation | **Journey per menu page:** open tmspl.com → click menu (desktop drop-down / mobile ☰) → click page → right URL, no error page, right H1 – 41 journeys: About Us (5), Products (4 + TicketBoard in new tab), What We Do (21), Showcase (6), Careers (3), Contact Us | @regression |
 
 Products checked: ClubSoft, UniSys, GreenDots, Waste Hero (list in `src/data/products.ts`).
 Services checked: all 21 in the What We Do menu (list in `src/data/services.ts`).
 TC-SV-001…007 and TC-AB-001…013 are **steps inside one test per page** (open the HTML report to see each step).
-Each test runs on **desktop** and **mobile** (Pixel 7) → 434 tests with `npm run test:all` (~20 min).
-Broken-link and accessibility tests run on **desktop only** (their 54 mobile copies show as *skipped*: same result on a phone).
+Each test runs on **desktop** and **mobile** (Pixel 7), smoke tests also on **Edge** → 692 tests with `npm run test:all` (~40 min).
+The live site gets slow under this load: a few menu tests may fail with "drop-down opens" in the full run but pass when the folder is run alone (7 Dec 2026: 5 of 41 failed in the full run, 41/41 passed alone).
+Broken-link, accessibility, translation, content and SEO/speed tests run on **desktop only** (their 151 mobile copies show as *skipped*: same result on a phone).
 
 **Accessibility – how to read it:** axe-core checks each page against WCAG 2.1 AA (the European Accessibility Act / ADA level).
 The test compares **rule names**, not counts (counts change with animations). A new rule on a page = failure, with a
 link to Deque's explanation. A known rule that disappears = "KNOWN ISSUE seems FIXED" → remove it from the data file.
 axe finds about half of all accessibility problems; keyboard use and screen-reader wording still need a manual check.
+
+**Visual comparison – how it works:** the first run (`npm run test:visual:update`) saves reference pictures in
+`tests/visual/visual.spec.ts-snapshots/`. Every later run takes new pictures and compares them pixel by pixel; more than
+2 % different = failure, and the report shows *expected / actual / diff* (changed pixels in red). Before the picture the test
+switches off animations, shows all "fade in" parts, hides the chat bubble, cookie icon and sticky menu, and leaves out parts
+that change by themselves (Cloudflare box, Recent Insights). Pictures depend on the operating system: Windows references
+are used on Windows only. The visual test is **not** part of `npm test` (a design change would fail it) – run it on purpose.
+
+**Speed – how to read it:** each test opens the page in a fresh browser (empty cache, like a first-time visitor on the
+office network) and shows *first byte / loaded / MB / files* in the report. The limits are generous on purpose: they catch a
+page that suddenly becomes much slower or heavier, not small day-to-day changes. For a full Google score use PageSpeed Insights.
 
 **Broken links – how they are judged** (settings in `src/data/links.ts`):
 - Our site: any answer 400 or higher = broken; a page link that ends on an image/PDF = broken.
@@ -329,7 +385,15 @@ When developers fix it, that step fails with "seems FIXED … remove it" → del
 10. ~~Language switcher (English-US, Français, Nederlands, Español, English-UK)~~ ✅ done 4 Dec 2026
 11. ~~Broken-link check across all pages~~ ✅ done 4 Dec 2026
 12. ~~Accessibility scan (`@axe-core/playwright`)~~ ✅ done 7 Dec 2026
-13. Contact form submit + validation messages – **needs a staging site**
+13. ~~Translated pages (FR / NL / ES / UK of every menu page)~~ ✅ done 7 Dec 2026
+14. ~~Header tools (dark mode, accessibility toolbar)~~ ✅ done 7 Dec 2026
+15. ~~Cookie banner choices~~ ✅ done 7 Dec 2026
+16. ~~Content pages (stories, posts, legal, 404)~~ ✅ done 7 Dec 2026
+17. ~~Visual comparison of key pages~~ ✅ done 7 Dec 2026
+18. ~~SEO basics + page speed~~ ✅ done 7 Dec 2026
+19. ~~Other browsers~~ ✅ Edge done 7 Dec 2026 (Firefox / Safari ready, need a one-time download)
+20. Contact form submit + validation messages – **needs a staging site**
+21. Job pages, French / Dutch / Spanish blog posts and success stories – only English-US is checked in depth
 
 ---
 
@@ -423,6 +487,25 @@ When developers fix it, that step fails with "seems FIXED … remove it" → del
   so it should be regenerated (Yoast can make it automatically). Full list in `src/data/links.ts`.
 - Links inside the site itself: **no broken links found** (4 Dec 2026: ~870 links and images on 78 pages).
 - Home "Our Services" section shows 20 services; the menu has 21 (DPDP Compliance missing on Home).
+- **Translated pages:** Spanish *Mobile App Development* has two H1s; Spanish *UI/UX* has no H1; *Social Media Marketing* has
+  no meta description in French, Spanish and English-UK too; the English-UK Home is redirected to `/en-us/`.
+- **Dark mode** is remembered, but switched on 1–3 s after each page loads → a white flash on every page for dark-mode visitors.
+- **Accessibility toolbar:** Esc does not close it; French shows "Contrast" untranslated; Dutch and Spanish toolbars are fully English.
+- **Cookie banner:** in English on every language (French, Dutch, Spanish visitors too); 18 cookies are "Unclassified" (should be
+  given a category in Cookiebot); *Allow all* loads the YouTube videos and HubSpot chat; *Allow selection* and the
+  "Change your consent" icon work correctly.
+- **Cookie Policy** pages do not show Cookiebot's automatic cookie list, so the policy does not stay up to date by itself.
+- **HTML site map** page has no H1 in French, Dutch and Spanish.
+- **Page not found (404):** answers 404 correctly, but has no H1, is in English on every language, "Go to Homepage" always goes
+  to `/en-us/` (also for UK / FR / NL / ES visitors), and says "Use the links below" with only one link.
+- Success stories (47) and blog posts (27): all have a heading, description, share image and real content.
+- **No share image (og:image)** on 16 menu pages – LinkedIn / Facebook show no picture when shared: Vision, Values, Data Engineering,
+  Dynamics 365, DPDP Compliance, GIS, IT Cybersecurity, Managed Infrastructure, Power BI, Social Media Marketing, Success Story,
+  Blog, Events, Videos, Industries, Vacancies.
+- **OT Cybersecurity** meta description is 165 characters – Google cuts it off (about 160).
+- **Page weight (first visit):** Success Story downloads **7.1 MB** and Customers **5.2 MB / 214 files** (other pages 1.3–3.6 MB).
+  Home: server answers after about 3 s on a first visit (other pages 1–2.5 s).
+- Page titles use two separators: "Company | TM Systems" and "Agentic AI - TM Systems".
 
 ---
 

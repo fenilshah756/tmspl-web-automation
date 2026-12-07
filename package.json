@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Playwright + TypeScript UI automation for www.tmspl.com",
   "scripts": {
-    "test": "playwright test --grep-invert @tour",
+    "test": "playwright test --grep-invert \"@tour|@visual\"",
     "test:all": "playwright test",
     "test:all:desktop": "playwright test --project=desktop",
     "test:smoke": "playwright test --grep @smoke",
@@ -18,7 +18,11 @@
     "test:links": "playwright test tests/links --project=desktop",
     "test:a11y": "playwright test tests/accessibility --project=desktop",
     "test:tour": "playwright test --grep @tour --project=desktop --headed",
-    "test:tour:mobile": "playwright test --grep @tour --project=mobile --headed"
+    "test:tour:mobile": "playwright test --grep @tour --project=mobile --headed",
+    "test:visual": "playwright test tests/visual",
+    "test:visual:update": "playwright test tests/visual --update-snapshots",
+    "test:seo": "playwright test tests/seo --project=desktop",
+    "test:browsers": "playwright test --project=edge"
   },
   "keywords": [],
   "author": "",
