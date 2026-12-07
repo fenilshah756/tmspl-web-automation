@@ -23,6 +23,7 @@ tmspl-web-automation/
 │   │   ├── showcase.ts     #   Showcase pages, filters, minimum counts, industries
 │   │   ├── careers.ts      #   Careers pages, job filters, apply e-mail, benefits
 │   │   ├── languages.ts    #   5 languages, translated menu, same page in every language
+│   │   ├── accessibility.ts #  axe scan: WCAG level, skipped third-party parts, known issues per page
 │   │   ├── footer.ts       #   footer per language: form labels, contact links, legal links, known issues
 │   │   ├── links.ts        #   broken-link check: settings, skipped sites, sitemap known issues
 │   │   └── navigation.ts   #   every menu journey (Home > menu > page)
@@ -60,6 +61,8 @@ tmspl-web-automation/
 │   │   └── careers.spec.ts
 │   ├── languages/
 │   │   └── language-switcher.spec.ts
+│   ├── accessibility/
+│   │   └── accessibility.spec.ts     # axe-core WCAG 2.1 AA scan of every menu page + Home in 5 languages
 │   ├── footer/
 │   │   └── footer.spec.ts
 │   ├── links/
@@ -113,10 +116,11 @@ In VS Code install the extension **Playwright Test for VSCode** (Microsoft).
 
 | Command | What it does |
 |---|---|
-| `npm run test:all` | **Everything in one go**: every module + site tour, desktop + mobile, 344 tests: 335 run, 9 skipped (~18 min). Then `npm run report` |
+| `npm run test:all` | **Everything in one go**: every module + site tour, desktop + mobile, 434 tests: 380 run, 54 skipped (~20 min). Then `npm run report` |
 | `npm run test:all:desktop` | Everything in one go, desktop only (~5 min) |
 | `npm test` | All tests, desktop + mobile (except the long site tour) |
 | `npm run test:links` | **Broken-link check** only (desktop, ~6 min) |
+| `npm run test:a11y` | **Accessibility scan** only (desktop, ~2.5 min). Open the report: each test has `axe-results.json` with every problem found |
 | `npm run test:tour` | **Site tour**: one continuous visit of every page through the menu, in a visible Chrome (desktop, ~4 min) |
 | `npm run test:tour:mobile` | Same tour on a phone-size screen using the ☰ menu |
 | `npm run test:smoke` | Only `@smoke` tests |
@@ -278,6 +282,7 @@ Example: **a new page with its own checks** (e.g. the Careers form):
 | TC-LS-004 | Languages | Dutch menu fully in Dutch (**known issue**: "Carrières") | @regression |
 | TC-FT-001…010 | Footer | Per language (US, UK, FR, NL, ES): headings, Book a Meeting address (never clicked), enquiry form labels / required fields / e-mail + phone type / button (never submitted), Product + Service lists, WhatsApp / phone / e-mail links, social links, offices, Recent Insights in the same language, certification badges, legal links + © current year. **Known issues**: NL WhatsApp, NL + ES service list, FR + NL + ES e-mail field, Service not required | @regression |
 | TC-FT-011 | Footer | Choosing Service / Product in the footer form shows the right list (choosing only) | @regression |
+| TC-A11Y-001 | Accessibility | axe-core scan (WCAG 2.1 A + AA) of every menu page (40) + Home in 5 languages. Fails on any **new** problem (rule, impact, elements, help link in the message). Cookie banner + HubSpot chat skipped (third party). **Known issues** per page in `src/data/accessibility.ts` | @regression |
 | TC-BL-001 | Broken links | Home page incl. top menu and footer: every link and image answers (no 404/500, page links do not open an image file) | @regression |
 | TC-BL-002 | Broken links | One test per menu (About Us, Products, What We Do, Showcase, Careers, Contact Us): open every page, check every link and image in the page content | @regression |
 | TC-BL-003 | Broken links | Pages linked only from the footer (privacy, cookies, terms, HTML site map, latest posts …) – read from the footer, so new footer links are included | @regression |
@@ -288,8 +293,13 @@ Example: **a new page with its own checks** (e.g. the Careers form):
 Products checked: ClubSoft, UniSys, GreenDots, Waste Hero (list in `src/data/products.ts`).
 Services checked: all 21 in the What We Do menu (list in `src/data/services.ts`).
 TC-SV-001…007 and TC-AB-001…013 are **steps inside one test per page** (open the HTML report to see each step).
-Each test runs on **desktop** and **mobile** (Pixel 7) → 344 tests with `npm run test:all` (~18 min).
-Broken-link tests run on **desktop only** (the 9 mobile copies show as *skipped*: links are the same on a phone).
+Each test runs on **desktop** and **mobile** (Pixel 7) → 434 tests with `npm run test:all` (~20 min).
+Broken-link and accessibility tests run on **desktop only** (their 54 mobile copies show as *skipped*: same result on a phone).
+
+**Accessibility – how to read it:** axe-core checks each page against WCAG 2.1 AA (the European Accessibility Act / ADA level).
+The test compares **rule names**, not counts (counts change with animations). A new rule on a page = failure, with a
+link to Deque's explanation. A known rule that disappears = "KNOWN ISSUE seems FIXED" → remove it from the data file.
+axe finds about half of all accessibility problems; keyboard use and screen-reader wording still need a manual check.
 
 **Broken links – how they are judged** (settings in `src/data/links.ts`):
 - Our site: any answer 400 or higher = broken; a page link that ends on an image/PDF = broken.
@@ -318,7 +328,7 @@ When developers fix it, that step fails with "seems FIXED … remove it" → del
 9. ~~Mobile hamburger menu~~ ✅ covered by menu navigation journeys (mobile)
 10. ~~Language switcher (English-US, Français, Nederlands, Español, English-UK)~~ ✅ done 4 Dec 2026
 11. ~~Broken-link check across all pages~~ ✅ done 4 Dec 2026
-12. Accessibility scan (`@axe-core/playwright`)
+12. ~~Accessibility scan (`@axe-core/playwright`)~~ ✅ done 7 Dec 2026
 13. Contact form submit + validation messages – **needs a staging site**
 
 ---
@@ -384,6 +394,15 @@ When developers fix it, that step fails with "seems FIXED … remove it" → del
   English-US visitors are switched to English when they click the logo.
 - **Dutch menu** shows the French word **"Carrières"** (all other Dutch menu items are Dutch).
 - Page titles use two styles: "Company | TM Systems" (English) vs "Entreprise - TM Systems" (FR/NL/ES).
+- **Accessibility (axe, WCAG 2.1 AA) – on every page:** the dark-mode button and the accessibility button in the header have
+  no name (a screen reader says only "button"); two blocks put `aria-label` on a plain `<div>`; small coloured texts have too
+  little contrast (e.g. orange #ad6d00 on #fef4e4 = 3.9:1, needs 4.5:1); the Privacy Policy link in the footer form looks like
+  normal text (1.4:1, needs 3:1).
+- **Accessibility – Vacancies (critical):** the Location / Type filters have no label – a screen reader cannot tell what they are.
+- **Accessibility – product pages:** two buttons with no text that contain another clickable element; ClubSoft video has no title.
+- **Accessibility – 9 service pages:** the related-posts carousel image links have no text (Data Engineering, DevOps, Managed
+  Infrastructure, Mobile App, Process Outsourcing, Software Engineering, Social Media, UI/UX, Website Development).
+- **Accessibility – Blog:** "Load More" button's spoken name differs from its visible text.
 - **Footer, Dutch: WhatsApp "+91 9909348410" goes to the wrong number** – the link is `phone=319909348410`
   (+31 Netherlands instead of +91 India). Dutch visitors who tap it reach a wrong / non-existing number.
 - **Footer form, Dutch:** the service list has 19 services – *DPDP Compliance* and *Social Media Marketing* are missing.

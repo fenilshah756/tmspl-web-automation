@@ -16,6 +16,7 @@
     "test:ui:show": "playwright test --ui --headed --workers=1",
     "test:show": "playwright test --project=desktop --headed --workers=1",
     "test:links": "playwright test tests/links --project=desktop",
+    "test:a11y": "playwright test tests/accessibility --project=desktop",
     "test:tour": "playwright test --grep @tour --project=desktop --headed",
     "test:tour:mobile": "playwright test --grep @tour --project=mobile --headed"
   },
@@ -24,6 +25,7 @@
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
     "dotenv": "^18.0.10",
