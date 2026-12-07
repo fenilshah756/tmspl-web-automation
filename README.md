@@ -11,7 +11,7 @@ This is a stand-alone project. It has nothing to do with Eco / Ecosoft.
 tmspl-web-automation/
 ├── .env.example            # list of settings (no values) – committed
 ├── .env.prod               # real settings for the live site – NOT committed
-├── .github/workflows/      # GitHub Actions: smoke on PRs, full run nightly
+├── .github/workflows/      # GitHub Actions: smoke on PRs, full run when started by hand
 ├── playwright.config.ts    # browsers, base URL, reports, retries
 ├── tsconfig.json           # TypeScript settings
 ├── src/
@@ -515,7 +515,9 @@ When developers fix it, that step fails with "seems FIXED … remove it" → del
 git status                      # .env.prod must NOT appear
 git add .
 git commit -m "Describe what you added"
+git push                        # send the commits to GitHub
 ```
 
-Push to GitHub/Azure DevOps later; for GitHub Actions add a repository secret
-`BASE_URL` = `https://www.tmspl.com`.
+**GitHub Actions** (the Actions tab of the repository): smoke tests run on every pull request; the full suite runs
+only when you start it: *Actions > Playwright Tests > Run workflow*. Afterwards download *playwright-report* from the run
+and open `index.html`. The visual comparison is not run there (its reference pictures are made on Windows).

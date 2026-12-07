@@ -1,27 +1,33 @@
 name: Playwright Tests
+# READ ONLY tests of the live site www.tmspl.com (no form is submitted, no meeting booked).
+# - Pull requests: smoke tests (~1 min)
+# - Full suite: only when started by hand (Actions tab > Playwright Tests > Run workflow)
 on:
   pull_request:
   workflow_dispatch:
-  schedule:
-    - cron: '30 1 * * *'   # nightly full run (01:30 UTC)
 
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90 # the full suite takes ~40 min on a PC, longer with 2 workers on GitHub
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm ci
-      - run: npx playwright install --with-deps chrome
-      - name: Create .env.prod from repository secret
-        run: echo "BASE_URL=${{ secrets.BASE_URL }}" > .env.prod
+      # Google Chrome for desktop + mobile, Microsoft Edge for the Edge smoke tests
+      - run: npx playwright install --with-deps chrome msedge
+      - name: Create .env.prod
+        # The address is public. To test another site, set a repository variable BASE_URL
+        # (Settings > Secrets and variables > Actions > Variables).
+        run: echo "BASE_URL=${{ vars.BASE_URL || 'https://www.tmspl.com' }}" > .env.prod
       - name: Smoke tests (pull requests)
         if: github.event_name == 'pull_request'
         run: npm run test:smoke
-      - name: Full suite (nightly / manual)
+      - name: Full suite (started by hand)
+        # npm test leaves out the site tour and the visual comparison
+        # (the reference pictures are made on Windows; GitHub runs Linux)
         if: github.event_name != 'pull_request'
         run: npm test
       - uses: actions/upload-artifact@v4
