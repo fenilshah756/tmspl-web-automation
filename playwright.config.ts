@@ -26,7 +26,8 @@ export default defineConfig({
   // A test that passes on retry is shown as "flaky" in the report (not hidden).
   retries: process.env.CI ? 2 : 1,
   workers: process.env.CI ? 2 : 4,
-  reporter: [['list'], ['html', { outputFolder: 'reports/html', open: 'never' }]],
+  // On GitHub (CI) the 'line' reporter prints each failure with its error as soon as it happens
+  reporter: [[process.env.CI ? 'line' : 'list'], ['html', { outputFolder: 'reports/html', open: 'never' }]],
   use: {
     baseURL: process.env.BASE_URL,
     locale: 'en-GB',
