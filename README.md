@@ -23,11 +23,13 @@ tmspl-web-automation/
 │   │   ├── showcase.ts     #   Showcase pages, filters, minimum counts, industries
 │   │   ├── careers.ts      #   Careers pages, job filters, apply e-mail, benefits
 │   │   ├── languages.ts    #   5 languages, translated menu, same page in every language
+│   │   ├── footer.ts       #   footer per language: form labels, contact links, legal links, known issues
 │   │   ├── links.ts        #   broken-link check: settings, skipped sites, sitemap known issues
 │   │   └── navigation.ts   #   every menu journey (Home > menu > page)
 │   ├── components/
 │   │   ├── MainMenu.ts     # the header menu: desktop drop-downs + mobile ☰
-│   │   └── LanguageSwitcher.ts # language drop-down at the top right
+│   │   ├── LanguageSwitcher.ts # language drop-down at the top right
+│   │   └── Footer.ts       # the footer (read only: no submit, no Book a Meeting click)
 │   ├── helpers/
 │   │   └── linkChecker.ts  # reads links/images from a page and checks each address (read only)
 │   └── pages/              # Page Objects: locators + actions per page
@@ -58,6 +60,8 @@ tmspl-web-automation/
 │   │   └── careers.spec.ts
 │   ├── languages/
 │   │   └── language-switcher.spec.ts
+│   ├── footer/
+│   │   └── footer.spec.ts
 │   ├── links/
 │   │   └── broken-links.spec.ts      # every link + image on every menu/footer page, and the sitemap
 │   ├── navigation/
@@ -109,7 +113,7 @@ In VS Code install the extension **Playwright Test for VSCode** (Microsoft).
 
 | Command | What it does |
 |---|---|
-| `npm run test:all` | **Everything in one go**: every module + site tour, desktop + mobile, 332 tests: 323 run, 9 skipped (~18 min). Then `npm run report` |
+| `npm run test:all` | **Everything in one go**: every module + site tour, desktop + mobile, 344 tests: 335 run, 9 skipped (~18 min). Then `npm run report` |
 | `npm run test:all:desktop` | Everything in one go, desktop only (~5 min) |
 | `npm test` | All tests, desktop + mobile (except the long site tour) |
 | `npm run test:links` | **Broken-link check** only (desktop, ~6 min) |
@@ -272,6 +276,8 @@ Example: **a new page with its own checks** (e.g. the Careers form):
 | TC-LS-002 | Languages | Per page (Home, Company, ClubSoft, Agentic AI, Vacancies, Contact Us): switch US → FR → NL → ES → UK → US; each time the same page in that language (address, `<html lang>`, switcher label, H1, menu translated). Home → English-UK = **known issue** | @regression |
 | TC-LS-003 | Languages | Logo on a page in language X goes to the Home page in language X (**known issue** for US, FR, NL, ES) | @regression |
 | TC-LS-004 | Languages | Dutch menu fully in Dutch (**known issue**: "Carrières") | @regression |
+| TC-FT-001…010 | Footer | Per language (US, UK, FR, NL, ES): headings, Book a Meeting address (never clicked), enquiry form labels / required fields / e-mail + phone type / button (never submitted), Product + Service lists, WhatsApp / phone / e-mail links, social links, offices, Recent Insights in the same language, certification badges, legal links + © current year. **Known issues**: NL WhatsApp, NL + ES service list, FR + NL + ES e-mail field, Service not required | @regression |
+| TC-FT-011 | Footer | Choosing Service / Product in the footer form shows the right list (choosing only) | @regression |
 | TC-BL-001 | Broken links | Home page incl. top menu and footer: every link and image answers (no 404/500, page links do not open an image file) | @regression |
 | TC-BL-002 | Broken links | One test per menu (About Us, Products, What We Do, Showcase, Careers, Contact Us): open every page, check every link and image in the page content | @regression |
 | TC-BL-003 | Broken links | Pages linked only from the footer (privacy, cookies, terms, HTML site map, latest posts …) – read from the footer, so new footer links are included | @regression |
@@ -282,7 +288,7 @@ Example: **a new page with its own checks** (e.g. the Careers form):
 Products checked: ClubSoft, UniSys, GreenDots, Waste Hero (list in `src/data/products.ts`).
 Services checked: all 21 in the What We Do menu (list in `src/data/services.ts`).
 TC-SV-001…007 and TC-AB-001…013 are **steps inside one test per page** (open the HTML report to see each step).
-Each test runs on **desktop** and **mobile** (Pixel 7) → 332 tests with `npm run test:all` (~18 min).
+Each test runs on **desktop** and **mobile** (Pixel 7) → 344 tests with `npm run test:all` (~18 min).
 Broken-link tests run on **desktop only** (the 9 mobile copies show as *skipped*: links are the same on a phone).
 
 **Broken links – how they are judged** (settings in `src/data/links.ts`):
@@ -308,7 +314,7 @@ When developers fix it, that step fails with "seems FIXED … remove it" → del
 5. ~~About Us pages (Company, Vision, Values, Leadership, Partners)~~ ✅ done 4 Dec 2026
 6. ~~Showcase (Success Story, Blog, Events, Videos, Customers, Industries)~~ ✅ done 4 Dec 2026
 7. ~~Careers (Vacancies, Culture, Benefits)~~ ✅ done 4 Dec 2026
-8. Footer newsletter form – fields and validation (no submit on live)
+8. ~~Footer newsletter form~~ – the site has **no newsletter**; replaced by the Footer module ✅ done 7 Dec 2026
 9. ~~Mobile hamburger menu~~ ✅ covered by menu navigation journeys (mobile)
 10. ~~Language switcher (English-US, Français, Nederlands, Español, English-UK)~~ ✅ done 4 Dec 2026
 11. ~~Broken-link check across all pages~~ ✅ done 4 Dec 2026
@@ -378,6 +384,19 @@ When developers fix it, that step fails with "seems FIXED … remove it" → del
   English-US visitors are switched to English when they click the logo.
 - **Dutch menu** shows the French word **"Carrières"** (all other Dutch menu items are Dutch).
 - Page titles use two styles: "Company | TM Systems" (English) vs "Entreprise - TM Systems" (FR/NL/ES).
+- **Footer, Dutch: WhatsApp "+91 9909348410" goes to the wrong number** – the link is `phone=319909348410`
+  (+31 Netherlands instead of +91 India). Dutch visitors who tap it reach a wrong / non-existing number.
+- **Footer form, Dutch:** the service list has 19 services – *DPDP Compliance* and *Social Media Marketing* are missing.
+- **Footer form, Spanish:** the service and product lists are in English ("Select a service", "Website Development Services" …).
+- **Footer form, French:** the e-mail field is a plain text field (`type=text`): the browser does not check the e-mail format
+  and phones do not show the @ keyboard.
+- **Footer form, Dutch + Spanish:** the e-mail field is not marked as required, although its label has a *.
+  (Whether the server still requires it can only be checked by sending the form – needs a staging site.)
+- **Footer form, all languages:** "Which Service?*" has a * but is not marked as required.
+- Footer form, FR/NL/ES: the options "Service" / "Product" in *I'm interested in* are not translated.
+- Footer, French: the consent text link reads "Politique de confidentialité." (dot inside the link); Spanish bottom link
+  says "Privacidad y Política" while the consent text says "Política de Privacidad".
+- Footer Recent Insights differ per language: EN-US newest post is 8 Nov 2025, FR/NL/ES show it dated 25 May 2026, EN-UK shows 1 Jul 2026 posts.
 - **Sitemap is out of date** (`/sitemap_index.xml`, made with a free online generator, lastmod 21 Jan 2025):
   of 86 addresses, 15 answer **404** (e.g. `/cybersecurity/`, `/mobile-apps/`, `/terms-conditions/`, 5 old events,
   6 success stories) and 6 **redirect to an image** instead of a page (e.g. `/bim-and-mep/` → `BIM-MEP.svg`,
