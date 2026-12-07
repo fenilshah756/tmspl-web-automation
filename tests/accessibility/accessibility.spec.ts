@@ -33,10 +33,20 @@ for (const target of [...homePages, ...menuPages]) {
       }
       window.scrollTo(0, 0);
     });
+    // Wait until every VISIBLE carousel with 2+ slides is built (pages without carousels go on at once)
+    await page.waitForFunction(
+      ({ carousel, ready, slide, minSlides }) =>
+        [...document.querySelectorAll<HTMLElement>(carousel)]
+          .filter((el) => (el.offsetWidth > 0 || el.offsetHeight > 0) && el.querySelectorAll(slide).length >= minSlides)
+          .every((el) => ready.some((c) => el.classList.contains(c))),
+      { carousel: a11y.carousel, ready: a11y.carouselReady, slide: a11y.carouselSlide, minSlides: a11y.carouselMinSlides },
+      { timeout: a11y.carouselWaitSeconds * 1000 },
+    );
     await page.waitForTimeout(1_500);
 
     const results = await test.step('Run the axe scan', async () => {
-      let builder = new AxeBuilder({ page }).withTags(a11y.standards);
+      // options() replaces all settings, so it must come BEFORE withTags (which adds the WCAG filter)
+      let builder = new AxeBuilder({ page }).options({ iframes: a11y.scanInsideFrames }).withTags(a11y.standards);
       for (const part of a11y.skipParts) builder = builder.exclude(part);
       return builder.analyze();
     });

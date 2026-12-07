@@ -7,6 +7,19 @@ export const a11y = {
   standards: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
   // Parts made by other companies - our team cannot fix them
   skipParts: ['#CybotCookiebotDialog', '#hubspot-messages-iframe-container'],
+  // Do not scan INSIDE embedded frames (iframes): on this site they are all made by other companies (Figma prototype,
+  // YouTube, HubSpot chat, Cloudflare, Cookiebot). The frame itself is still checked (e.g. its title).
+  // Figma builds its viewer while the scan runs, so its buttons were found in one run and not the next (7 Dec 2026).
+  scanInsideFrames: false,
+  // The scan waits until every carousel is built (its arrows get role="button" only then, 1.5-3 s after load,
+  // because Cookiebot starts the page scripts late). Scanning earlier gave different results per run.
+  // (.mySwiper blocks on GreenDots / Waste Hero are fixed layouts that only borrow the class - they never start)
+  carousel: '.swiper:not(.mySwiper), .swiper-container',
+  carouselReady: ['swiper-initialized', 'swiper-container-initialized'],
+  // A carousel with only 1 slide is never started (e.g. "trusted" logo block on GreenDots / Waste Hero)
+  carouselSlide: '.swiper-slide',
+  carouselMinSlides: 2,
+  carouselWaitSeconds: 15,
   // Home page in every language (the menu pages are English-US)
   homePages: ['/en-us/', '/fr/', '/nl/', '/es/', '/company/'], // '/' redirects to /en-us/, so English-UK is checked on Company
 };
@@ -27,7 +40,7 @@ const carouselImageLinks = ['link-name'];
 
 // KNOWN ISSUES on single pages (path -> rule ids), 7 Dec 2026
 export const knownOnPage: Record<string, string[]> = {
-  // + a video without a title
+  // + the embedded Figma app prototype (iframe) has no title
   '/en-us/products-en-us/clubsoft/': [...productButtons, 'frame-title'],
   '/en-us/products-en-us/unisys/': productButtons,
   '/en-us/products-en-us/greendots/': productButtons,

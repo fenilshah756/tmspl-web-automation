@@ -345,6 +345,9 @@ Broken-link, accessibility, translation, content and SEO/speed tests run on **de
 The test compares **rule names**, not counts (counts change with animations). A new rule on a page = failure, with a
 link to Deque's explanation. A known rule that disappears = "KNOWN ISSUE seems FIXED" → remove it from the data file.
 axe finds about half of all accessibility problems; keyboard use and screen-reader wording still need a manual check.
+Before scanning, the test waits until every carousel is built (their arrows become buttons only 1.5–3 s after load).
+The inside of embedded frames (Figma prototype, YouTube, HubSpot chat, Cloudflare, Cookiebot) is **not** scanned – other
+companies make it; the frame itself is checked (e.g. ClubSoft: Figma frame has no title). Fixed 7 Dec 2026: ClubSoft was flaky.
 
 **Visual comparison – how it works:** the first run (`npm run test:visual:update`) saves reference pictures in
 `tests/visual/visual.spec.ts-snapshots/`. Every later run takes new pictures and compares them pixel by pixel; more than
