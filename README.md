@@ -11,7 +11,7 @@ This is a stand-alone project. It has nothing to do with Eco / Ecosoft.
 tmspl-web-automation/
 ├── .env.example            # list of settings (no values) – committed
 ├── .env.prod               # real settings for the live site – NOT committed
-├── .github/workflows/      # GitHub Actions: smoke on PRs, full run when started by hand
+├── .github/workflows/      # GitHub Actions: not in use (site firewall blocks GitHub), see section 8
 ├── playwright.config.ts    # browsers, base URL, reports, retries
 ├── tsconfig.json           # TypeScript settings
 ├── src/
@@ -518,6 +518,11 @@ git commit -m "Describe what you added"
 git push                        # send the commits to GitHub
 ```
 
-**GitHub Actions** (the Actions tab of the repository): smoke tests run on every pull request; the full suite runs
-only when you start it: *Actions > Playwright Tests > Run workflow*. Afterwards download *playwright-report* from the run
-and open `index.html`. The visual comparison is not run there (its reference pictures are made on Windows).
+**Where tests run:** on the office PC (`npm test`, `npm run test:all` …). The code is stored on GitHub
+(https://github.com/fenilshah756/tmspl-web-automation, **public**: no passwords or secrets in this project, ever).
+
+**GitHub Actions is not used for testing:** the site's Sucuri firewall answers GitHub's servers (cloud, USA) with a
+robot check (HTTP 307 *You are being redirected*), so tests that check the page answer fail there. The office PC gets
+the real page. The workflow only runs when started by hand (*Actions > Playwright Tests > Run workflow*); its step
+*How does the site answer GitHub?* shows whether the firewall still blocks GitHub. Testing on GitHub would need a
+staging site without the firewall (also needed for the Contact-form submit tests).

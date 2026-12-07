@@ -1,9 +1,10 @@
 name: Playwright Tests
 # READ ONLY tests of the live site www.tmspl.com (no form is submitted, no meeting booked).
-# - Pull requests: smoke tests (~1 min)
-# - Full suite: only when started by hand (Actions tab > Playwright Tests > Run workflow > Run workflow)
+# NOT IN USE (7 Dec 2026): the site's Sucuri firewall answers GitHub's servers with a robot check
+# (HTTP 307 "You are being redirected"), so tests fail here. Tests are run on the office PC instead.
+# The workflow only runs when started by hand (Actions tab > Playwright Tests > Run workflow) -
+# useful to check whether the firewall still blocks GitHub (see step "How does the site answer GitHub?").
 on:
-  pull_request:
   workflow_dispatch:
     inputs:
       tests:
