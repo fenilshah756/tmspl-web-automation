@@ -52,8 +52,9 @@ test('TC-TOUR-001 Full site tour through the menu @tour', async ({ page, context
   }
 
   await test.step('Logo takes you back to Home in the same language', async () => {
-    // KNOWN ISSUE: on an English-US page the logo goes to the English-UK home page
-    // (https://www.tmspl.com/), so the visitor silently changes language.
+    // KNOWN ISSUE (bug report H2, case A): the visit STARTED at https://www.tmspl.com/ (redirected to /en-us/);
+    // after that the server serves "/" without the redirect, so the logo opens the English-UK home page
+    // and the visitor silently changes language. (Visits that start on a language page: TC-LS-003, case B.)
     // This step checks the bug is still there; when it is fixed it fails -> update this step.
     test.info().annotations.push({ type: 'known issue', description: 'Logo switches English-US to English-UK' });
     await menu.goTo('Products', 'ClubSoft');

@@ -71,16 +71,22 @@ for (const lang of languages) {
     const home = translatedPages.find((p) => p.name === 'Home')!;
     await basePage.open(company.versions[lang.name].path);
 
+    // Follow the logo link with a read-only GET (redirects included) to see where the visitor really lands
     const logoHref = await menu.logo.getAttribute('href');
-    const logoPath = pathOf(new URL(logoHref!, page.url()).toString());
+    const landed = await page.request.get(new URL(logoHref!, page.url()).toString());
+    const landedPath = pathOf(landed.url());
     const expectedPath = home.versions[lang.name].path;
+    const usHome = home.versions['English-US'].path;
 
-    if (logoPath === expectedPath) {
-      expect(logoPath).toBe(expectedPath); // correct (English-UK)
+    if (landedPath === expectedPath) {
+      expect(landedPath).toBe(expectedPath); // correct
     } else {
-      // KNOWN ISSUE: the logo is always https://www.tmspl.com (the English-UK home page)
-      test.info().annotations.push({ type: 'known issue', description: `Logo on ${lang.name} pages goes to English-UK home` });
-      expect.soft(logoPath, `KNOWN ISSUE seems FIXED? logo now goes to ${logoPath} - check and update TC-LS-003`).toBe('/');
+      // KNOWN ISSUE (bug report H2, case B): the visit starts on a language page (not on tmspl.com);
+      // the logo is always https://www.tmspl.com, which then redirects (302) to /en-us/,
+      // so the visitor is switched to the English-US home and loses their language.
+      // (Visits that START at tmspl.com land on English-UK instead: checked by the site tour, case A.)
+      test.info().annotations.push({ type: 'known issue', description: `Logo on ${lang.name} pages lands on the English-US home` });
+      expect.soft(landedPath, `KNOWN ISSUE seems FIXED? logo now lands on ${landedPath} - check and update TC-LS-003`).toBe(usHome);
     }
   });
 }

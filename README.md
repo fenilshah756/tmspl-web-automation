@@ -276,7 +276,7 @@ Example: **a new page with its own checks** (e.g. the Careers form):
 | TC-AB-006 | About Us | Every translated version of the page opens (200) – per page | @regression |
 | TC-AB-007 | About Us | Every image file exists (200) – per page | @regression |
 | TC-AB-008 | About Us | Every image has an alt attribute – per page | @regression |
-| TC-AB-009 | About Us | Breadcrumb "Home" stays in English-US (**known issue**) – per page | @regression |
+| TC-AB-009 | About Us | Breadcrumb "Home" lands on the English-US home – per page | @regression |
 | TC-AB-010 | About Us | No console errors from our own site – per page | @regression |
 | TC-AB-011 | About Us | Leadership: all 14 leaders with job title + LinkedIn (new tab, noopener) | @regression |
 | TC-AB-012 | About Us | Leadership: every photo has alt text (**known issue**) | @regression |
@@ -304,7 +304,7 @@ Example: **a new page with its own checks** (e.g. the Careers form):
 | TC-CR-021 | Careers | Culture: working conditions listed (flexible hours, 5 days, work from home, monthly activities) | @regression |
 | TC-LS-001 | Languages | Switcher shows "English-US" and lists Français, Nederlands, Español, English-UK | @regression |
 | TC-LS-002 | Languages | Per page (Home, Company, ClubSoft, Agentic AI, Vacancies, Contact Us): switch US → FR → NL → ES → UK → US; each time the same page in that language (address, `<html lang>`, switcher label, H1, menu translated). Home → English-UK = **known issue** | @regression |
-| TC-LS-003 | Languages | Logo on a page in language X goes to the Home page in language X (**known issue** for US, FR, NL, ES) | @regression |
+| TC-LS-003 | Languages | Logo on a page in language X goes to the Home page in language X (**known issue** for FR, NL, ES, UK: they land on English-US) | @regression |
 | TC-LS-004 | Languages | Dutch menu fully in Dutch (**known issue**: "Carrières") | @regression |
 | TC-FT-001…010 | Footer | Per language (US, UK, FR, NL, ES): headings, Book a Meeting address (never clicked), enquiry form labels / required fields / e-mail + phone type / button (never submitted), Product + Service lists, WhatsApp / phone / e-mail links, social links, offices, Recent Insights in the same language, certification badges, legal links + © current year. **Known issues**: NL WhatsApp, NL + ES service list, FR + NL + ES e-mail field, Service not required | @regression |
 | TC-FT-011 | Footer | Choosing Service / Product in the footer form shows the right list (choosing only) | @regression |
@@ -431,8 +431,9 @@ When developers fix it, that step fails with "seems FIXED … remove it" → del
   4. Result: `https://www.tmspl.com/` is now served **without** the redirect → English-UK home,
      language shows *English-UK*; the menu then leads to UK pages (`/vision/`, `/products/clubsoft/` …).
   Expected: the logo keeps the visitor's language (`/en-us/`).
-  Note: if the visit *starts* on an inner page (e.g. a product page), the logo click is redirected
-  correctly – the language redirect only happens on the first visit to the home page.
+  Note (re-checked 7 Dec 2026): if the visit *starts* on a language page (`/en-us/…`, `/fr/`, `/nl/`, `/es/`,
+  English-UK `/company/`), `/` is redirected to `/en-us/`. So French, Dutch, Spanish and English-UK visitors
+  land on the **English-US** home (TC-LS-003); English-US visitors land correctly.
   Evidence: `reports/bug-evidence/logo-bug-after-click.png`.
 - The header "Contact Us" goes to `/en-us/contact-us/`, the Home "Get in Touch" to
   `/contactus/` – two different contact pages.

@@ -59,11 +59,12 @@ for (const data of aboutPages) {
     });
 
     await test.step('TC-AB-009 breadcrumb "Home" stays in English-US', async () => {
-      // KNOWN ISSUE (same as the logo bug): the breadcrumb "Home" on an English-US page
-      // goes to https://www.tmspl.com = the English-UK home page.
-      test.info().annotations.push({ type: 'known issue', description: 'Breadcrumb Home goes to English-UK' });
-      await expect.soft(aboutPage.breadcrumbHome, 'KNOWN ISSUE seems FIXED: breadcrumb Home no longer goes to English-UK - update TC-AB-009')
-        .toHaveAttribute('href', /^https:\/\/www\.tmspl\.com\/?$/);
+      // The link is https://www.tmspl.com, which the server redirects to /en-us/ - correct for these English-US pages.
+      // (On other languages the same link loses the language: that bug is checked by TC-LS-003.)
+      // Follow the link with a read-only GET to see where the visitor really lands.
+      const href = await aboutPage.breadcrumbHome.getAttribute('href');
+      const landed = await request.get(new URL(href!, page.url()).toString());
+      expect.soft(new URL(landed.url()).pathname, 'breadcrumb Home lands on the English-US home').toBe('/en-us/');
     });
 
     await test.step('TC-AB-010 no browser console errors', async () => {
