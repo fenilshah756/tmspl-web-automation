@@ -27,6 +27,15 @@ jobs:
         # The address is public. To test another site, set a repository variable BASE_URL
         # (Settings > Secrets and variables > Actions > Variables).
         run: echo "BASE_URL=${{ vars.BASE_URL || 'https://www.tmspl.com' }}" > .env.prod
+      - name: How does the site answer GitHub? (information only)
+        # The site's firewall may treat GitHub's servers (USA, cloud) differently from an office PC
+        continue-on-error: true
+        run: |
+          URL="$(cut -d= -f2- .env.prod)/en-us/company-en/"
+          echo "== $URL"
+          curl -s -o page.html -D - -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36" "$URL" | grep -iE "^(HTTP|location|server|x-sucuri|set-cookie|content-type)" | sed -E 's/(=)[^;]{12,}/\1.../'
+          echo "== first lines of the page:"
+          head -c 600 page.html; echo
       - name: Smoke tests (pull requests)
         if: github.event_name == 'pull_request'
         run: npm run test:smoke
