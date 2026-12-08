@@ -15,6 +15,9 @@ async function makePageStill(page: Page) {
     content: [
       '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }',
       '.elementor-invisible { visibility: visible !important; opacity: 1 !important; }',
+      // No scrollbar: a visible browser ("Show browser" in VS Code, --headed) draws one and the page gets
+      // 15 px narrower, so every picture would differ from the references (made without a scrollbar)
+      'html { scrollbar-width: none !important; } ::-webkit-scrollbar { display: none !important; }',
       `${visualHide.join(', ')} { visibility: hidden !important; }`,
       `${visualRemove.join(', ')} { display: none !important; }`,
     ].join('\n'),
