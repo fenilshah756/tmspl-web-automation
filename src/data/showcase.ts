@@ -24,6 +24,12 @@ export const showcasePages: ShowcasePageData[] = [
   { name: 'Industries', path: '/en-us/industries-en/', title: /^Industries We Serve \| TM Systems$/, heading: 'Industries' },
 ];
 
+// Success Story and Blog first show ALL cards; a page script then hides all but the first 6 ("Load More").
+// That script starts late, after the cookie banner releases it - on mobile sometimes after 5 s (8 Dec 2026),
+// so the "first 6 cards" checks wait up to this long. The same script makes the filter buttons work,
+// so the filter tests wait for it too before clicking.
+export const loadMoreScriptWaitSeconds = 20;
+
 export const successStories = {
   minimumStories: 40, // 47 on 4 Dec 2026
   pageSize: 6, // stories shown before clicking "Load More Stories"

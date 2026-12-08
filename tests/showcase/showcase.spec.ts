@@ -1,8 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { ShowcasePage } from '../../src/pages/ShowcasePage';
 import {
-  showcasePages, successStories, blog, events, videos, customers, industries,
+  showcasePages, successStories, blog, events, videos, customers, industries, loadMoreScriptWaitSeconds,
 } from '../../src/data/showcase';
+
+// Wait for the page script that hides all but the first cards (see src/data/showcase.ts)
+const scriptWait = { timeout: loadMoreScriptWaitSeconds * 1000 };
 
 const pagePath = (name: string) => showcasePages.find((p) => p.name === name)!.path;
 
@@ -53,6 +56,9 @@ test.describe('Showcase - Success Story @regression', () => {
     await showcase.goto(pagePath('Success Story'));
     const total = await showcase.storyCards.count();
     expect(total, 'number of stories').toBeGreaterThan(successStories.pageSize);
+    // The page script attaches the filter clicks and THEN hides all but the first stories:
+    // "first stories only" means the filters are ready (clicking earlier did nothing on mobile, 8 Dec 2026)
+    await expect(showcase.visibleStoryCards, 'page script ready').toHaveCount(successStories.pageSize, scriptWait);
 
     for (const filter of successStories.filters) {
       await test.step(`Filter "${filter.label}"`, async () => {
@@ -83,7 +89,7 @@ test.describe('Showcase - Success Story @regression', () => {
     await showcase.goto(pagePath('Success Story'));
     const total = await showcase.storyCards.count();
     // First only a few stories are shown
-    await expect(showcase.visibleStoryCards).toHaveCount(successStories.pageSize);
+    await expect(showcase.visibleStoryCards).toHaveCount(successStories.pageSize, scriptWait);
     await expect(async () => {
       await showcase.loadAll(showcase.loadMoreStories, showcase.visibleStoryCards);
       await expect(showcase.visibleStoryCards).toHaveCount(total, { timeout: 1_000 });
@@ -125,6 +131,8 @@ test.describe('Showcase - Blog @regression', () => {
     const showcase = new ShowcasePage(page);
     await showcase.goto(pagePath('Blog'));
     const total = await showcase.blogCards.count();
+    // Wait for the page script (filters ready once it shows only the first posts - see TC-SC-011)
+    await expect(showcase.visibleBlogCards, 'page script ready').toHaveCount(Math.min(blog.pageSize, total), scriptWait);
 
     for (const filter of blog.filters) {
       await test.step(`Filter "${filter.label}"`, async () => {
@@ -156,7 +164,7 @@ test.describe('Showcase - Blog @regression', () => {
     await showcase.goto(pagePath('Blog'));
     const total = await showcase.blogCards.count();
     // First only a few posts are shown (scripts hide the rest a moment after load)
-    await expect(showcase.visibleBlogCards).toHaveCount(blog.pageSize);
+    await expect(showcase.visibleBlogCards).toHaveCount(blog.pageSize, scriptWait);
     await expect(async () => {
       await showcase.loadAll(showcase.loadMoreBlogs, showcase.visibleBlogCards);
       await expect(showcase.visibleBlogCards).toHaveCount(total, { timeout: 1_000 });
