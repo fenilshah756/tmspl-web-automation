@@ -24,6 +24,10 @@ for (const target of [...homePages, ...menuPages]) {
   test(`TC-A11Y-001 ${target.name} meets WCAG 2.1 AA (apart from known issues) @regression`, async ({ page }, testInfo) => {
     await new BasePage(page).open(target.path);
     await page.waitForLoadState('load');
+    // Header buttons and footer must be there, or the scan sees half a page
+    for (const part of a11y.pageReadyParts) {
+      await page.locator(part).first().waitFor({ state: 'attached', timeout: a11y.pageReadyWaitSeconds * 1000 });
+    }
     // Scroll to the bottom and back so lazy parts (carousels, cards) are built, then let scripts settle:
     // the scan must see the page the way a visitor sees it, or results change from run to run.
     await page.evaluate(async () => {

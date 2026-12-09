@@ -20,6 +20,10 @@ export const a11y = {
   carouselSlide: '.swiper-slide',
   carouselMinSlides: 2,
   carouselWaitSeconds: 15,
+  // The scan starts only when the shared header buttons and the footer form are on the page.
+  // A half-loaded page gave "KNOWN ISSUE seems FIXED" for the every-page issues (DPDP / GIS, 9 Dec 2026).
+  pageReadyParts: ['#darkModeToggle', '#custom-accessibility-btn', 'footer form.wpcf7-form'],
+  pageReadyWaitSeconds: 20,
   // Home page in every language (the menu pages are English-US)
   homePages: ['/en-us/', '/fr/', '/nl/', '/es/', '/company/'], // '/' redirects to /en-us/, so English-UK is checked on Company
 };
