@@ -71,6 +71,27 @@ export class ShowcasePage extends BasePage {
     );
   }
 
+  // Facts about the page script that hides all but the first cards, for the report when it
+  // seems not to run: is it still blocked by Cookiebot (type "text/plain"), did the page finish loading?
+  async pageScriptDetails(visibleCards: Locator, scriptMarker: string) {
+    const visible = await visibleCards.count();
+    const facts = await this.page.evaluate((marker) => {
+      const script = [...document.scripts].find((s) => s.textContent?.includes(marker));
+      const cookiebot = (window as unknown as { Cookiebot?: { hasResponse?: boolean; declined?: boolean } }).Cookiebot;
+      return {
+        scriptFound: !!script,
+        scriptType: script ? script.type || '(none = runs normally)' : null,
+        scriptCookieConsent: script?.getAttribute('data-cookieconsent') ?? null,
+        readyState: document.readyState,
+        cookiebotLoaded: !!cookiebot,
+        cookiebotAnswered: cookiebot?.hasResponse ?? null,
+        cookiebotDeclined: cookiebot?.declined ?? null,
+        secondsSinceStart: Math.round(performance.now() / 100) / 10,
+      };
+    }, scriptMarker);
+    return { url: this.page.url(), visibleCards: visible, ...facts };
+  }
+
   // Value of an attribute on every element, e.g. data-service of all visible cards
   async attributeOfAll(elements: Locator, name: string): Promise<string[]> {
     return elements.evaluateAll((els, attr) => els.map((el) => el.getAttribute(attr) ?? ''), name);

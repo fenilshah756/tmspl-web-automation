@@ -33,6 +33,7 @@ export const loadMoreScriptWaitSeconds = 20;
 export const successStories = {
   minimumStories: 40, // 47 on 4 Dec 2026
   pageSize: 6, // stories shown before clicking "Load More Stories"
+  scriptMarker: 'CARDS_PER_PAGE', // text inside the page script that hides cards (to find it if it never runs)
   storyPathStart: '/en-us/success-story/',
   // Service filter buttons to try (data-service value + button text)
   filters: [
@@ -45,6 +46,7 @@ export const successStories = {
 export const blog = {
   minimumPosts: 20, // 27 on 4 Dec 2026
   pageSize: 6, // posts shown before clicking "Load More Blogs"
+  scriptMarker: 'blogLoadMore', // text inside the page script that hides posts (to find it if it never runs)
   // Category filter buttons to try (data-category value + button text)
   filters: [
     { label: 'Cybersecurity', value: 'cybersecurity-en' },
