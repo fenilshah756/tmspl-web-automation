@@ -16,6 +16,22 @@ export const linkCheck = {
   blockedStatuses: [401, 403, 429, 999],
   // For OTHER websites only these answers count as broken (page does not exist)
   externalBrokenStatuses: [404, 410],
+  // Websites that refuse the quick check but can be read in a real browser tab.
+  // A refused link to these hosts is opened in a separate tab (only opened - nothing is clicked):
+  // answer 404/410 or the "not found" text on the page = broken; anything else stays "could not check".
+  // Example: the Vacancies page linked a LinkedIn job post that was removed - LinkedIn answered 404
+  // to a browser but 429 ("too many requests") to the quick check, so the test passed or failed by luck (10 Dec 2026).
+  browserRecheck: [
+    { host: 'www.linkedin.com', notFoundText: /Page not found|can.t seem to find the page/i },
+  ],
+  browserRecheckWaitSeconds: 30,
+  // LinkedIn's "too many requests" (429) comes and goes (404, 429, 404 ... 10 s apart, 10 Dec 2026):
+  // on these answers, wait and open the tab again, up to this many tries.
+  // NOT 999: LinkedIn answers 999 ("sign in to see this") to every person profile, every time -
+  // retrying those only made About Us (14 leader profiles) time out (11 Dec 2026).
+  browserRecheckRetryStatuses: [429],
+  browserRecheckTries: 4,
+  browserRecheckPauseSeconds: 10,
 };
 
 // The list of the site's pages for Google: https://www.tmspl.com/sitemap_index.xml

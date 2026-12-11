@@ -364,6 +364,9 @@ page that suddenly becomes much slower or heavier, not small day-to-day changes.
 - Our site: any answer 400 or higher = broken; a page link that ends on an image/PDF = broken.
 - Other websites: only 404/410 = broken. LinkedIn, Instagram, Google Maps … often refuse robots (403/429/999 or
   no answer) → shown as a `link unchecked` note in the report, **not** a failure. Check those by hand if needed.
+- LinkedIn links that refuse the quick check are opened in a separate browser tab, up to 4 tries 10 s apart on 429 (nothing is clicked):
+  "Page not found" / 404 there = **broken** (e.g. a removed job post on Vacancies, 10 Dec 2026). Hosts in
+  `linkCheck.browserRecheck` in `src/data/links.ts`.
 - *Book a Meeting* (outlook.office.com) is never opened (live site). No link is ever clicked; addresses are only requested.
 - Each address is tried twice before it counts as broken (the live site sometimes answers 502 for a moment).
 

@@ -2,7 +2,7 @@ import { test, expect, Page, APIRequestContext } from '@playwright/test';
 import { BasePage } from '../../src/pages/BasePage';
 import { journeys } from '../../src/data/navigation';
 import { sitemap } from '../../src/data/links';
-import { Found, collectLinks, checkLinks, describe, isPageLink, LinkResult } from '../../src/helpers/linkChecker';
+import { Found, collectLinks, checkLinks, recheckInBrowser, describe, isPageLink, LinkResult } from '../../src/helpers/linkChecker';
 
 // BROKEN-LINK CHECK - READ ONLY.
 // The tests read the addresses of links and images from the pages and ask the server for each one.
@@ -16,10 +16,12 @@ test.beforeEach(async ({ isMobile }) => {
 // Checks the collected addresses and reports the result:
 //   broken    -> the test fails, with one line per broken link and the pages it is on
 //   unchecked -> another website refused our robot (LinkedIn, Instagram ...): listed as a note, no failure
-async function checkAndReport(request: APIRequestContext, found: Map<string, Found>, baseURL: string) {
+//                (LinkedIn links are first opened once in a browser tab: a removed post IS reported as broken)
+async function checkAndReport(page: Page, request: APIRequestContext, found: Map<string, Found>, baseURL: string) {
   const results = await test.step(`Check ${found.size} links and images`, () =>
     checkLinks(request, [...found.values()], baseURL),
   );
+  await test.step('Open refused links (LinkedIn) in a browser tab', () => recheckInBrowser(page, results));
   addNotes(results);
   const broken = results.filter((r) => r.verdict === 'broken');
   expect(describe(broken), `${broken.length} broken of ${results.length} checked`).toEqual([]);
@@ -43,7 +45,7 @@ test('TC-BL-001 Home page, top menu and footer: every link and image works @regr
   test.setTimeout(5 * 60_000);
   const found = new Map<string, Found>();
   await openAndCollect(page, '/en-us/', found, 'all');
-  await checkAndReport(request, found, baseURL!);
+  await checkAndReport(page, request, found, baseURL!);
 });
 
 // One test per top menu item: every page in that menu, page content only
@@ -58,7 +60,7 @@ for (const menu of menus) {
     for (const journey of internalJourneys.filter((j) => j.menu === menu)) {
       await openAndCollect(page, journey.path, found, 'content');
     }
-    await checkAndReport(request, found, baseURL!);
+    await checkAndReport(page, request, found, baseURL!);
   });
 }
 
@@ -79,7 +81,7 @@ test('TC-BL-003 footer pages: every link and image in the page content works @re
   for (const url of footerPages) {
     await openAndCollect(page, new URL(url).pathname, found, 'content');
   }
-  await checkAndReport(request, found, baseURL!);
+  await checkAndReport(page, request, found, baseURL!);
 });
 
 // sitemap_index.xml tells Google which pages exist. Every address in it should open a page.

@@ -119,6 +119,41 @@ export async function checkLinks(request: APIRequestContext, items: Found[], bas
   return results;
 }
 
+// Some websites (LinkedIn) refuse the quick check but answer a real browser.
+// Each refused link to a host in linkCheck.browserRecheck is opened in a NEW tab of the same
+// browser (the test's own page is not touched), again after a pause on "too many requests". Only opened - nothing is clicked.
+// Changes the verdict to 'broken' when the page does not exist; otherwise it stays 'unchecked'.
+export async function recheckInBrowser(page: Page, results: LinkResult[]) {
+  for (const r of results) {
+    if (r.verdict !== 'unchecked') continue;
+    const rule = linkCheck.browserRecheck.find((x) => x.host === new URL(r.url).host);
+    if (!rule) continue;
+    const answers: string[] = [];
+    for (let attempt = 1; attempt <= linkCheck.browserRecheckTries; attempt++) {
+      if (attempt > 1) await page.waitForTimeout(linkCheck.browserRecheckPauseSeconds * 1000);
+      const tab = await page.context().newPage();
+      try {
+        const response = await tab.goto(r.url, { waitUntil: 'domcontentloaded', timeout: linkCheck.browserRecheckWaitSeconds * 1000 });
+        const status = response?.status() ?? 0;
+        const text = await tab.locator('body').innerText({ timeout: 5_000 }).catch(() => '');
+        answers.push(String(status));
+        if (linkCheck.externalBrokenStatuses.includes(status) || rule.notFoundText.test(text)) {
+          Object.assign(r, { verdict: 'broken', status, reason: `answers ${status} in a browser ("page not found")` });
+          break;
+        }
+        // "Too many requests" comes and goes: wait and try again. Any other answer = stop here.
+        if (!linkCheck.browserRecheckRetryStatuses.includes(status)) break;
+      } catch (e) {
+        answers.push((e as Error).message.split('\n')[0]);
+      } finally {
+        await tab.close();
+      }
+    }
+    if (r.verdict === 'unchecked') r.reason = `${r.reason}; in a browser: answers ${answers.join(', ')} - not judged`;
+  }
+  return results;
+}
+
 // One readable line per problem for the report, e.g.
 //   answers 404 - https://www.tmspl.com/old-page/  (on: /en-us/, /en-us/company-en/)
 export function describe(results: LinkResult[]) {
