@@ -47,6 +47,7 @@ test.describe('Visual comparison @visual', () => {
           mask,
           animations: 'disabled',
           maxDiffPixelRatio: visualSettings.maxDiffPixelRatio,
+          timeout: visualSettings.screenshotSeconds * 1000,
         });
       });
 
@@ -66,6 +67,7 @@ test.describe('Visual comparison @visual', () => {
           mask,
           animations: 'disabled',
           maxDiffPixelRatio: visualSettings.maxDiffPixelRatio,
+          timeout: visualSettings.screenshotSeconds * 1000,
         });
       });
     });

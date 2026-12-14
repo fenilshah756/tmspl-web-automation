@@ -41,4 +41,8 @@ export const stickyHeader = 'header';
 export const visualSettings = {
   // Share of pixels that may differ before the test fails (fonts render slightly differently between runs)
   maxDiffPixelRatio: 0.02,
+  // Seconds to get a steady screenshot (two shots in a row must be identical). The 5 s default
+  // ran out in the Playwright UI window, which records every step (ClubSoft, 14 Dec 2026).
+  // Only the time to TAKE the picture - the comparison is just as strict.
+  screenshotSeconds: 15,
 };
