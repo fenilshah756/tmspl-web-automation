@@ -27,22 +27,36 @@ export class LanguageSwitcher {
   }
 
   async open() {
-    // Retry: the cookie banner can cover the button just after the page loads
+    // Retry: the cookie banner can cover the button just after the page loads.
+    // The button TOGGLES the list (click = open, click again = close). On a busy page a click can
+    // time out here but still be carried out a moment later - clicking again then closed the list
+    // (TC-LS-002 ClubSoft, French page, 14 Dec 2026). So before clicking again, wait for a late click.
+    let attempt = 0;
     await expect(async () => {
+      attempt++;
       const deny = this.page.getByRole('button', { name: 'Deny' });
       if (await deny.isVisible()) await deny.click();
-      if (!(await this.list.isVisible())) await this.current.click({ timeout: 3_000 });
-      await expect(this.list).toBeVisible({ timeout: 1_000 });
-    }, 'language list opens').toPass({ timeout: 15_000 });
+      if (attempt > 1) await this.list.waitFor({ state: 'visible', timeout: 3_000 }).catch(() => {});
+      if (!(await this.list.isVisible())) await this.current.click({ timeout: 10_000 });
+      await expect(this.list).toBeVisible({ timeout: 5_000 });
+    }, 'language list opens').toPass({ timeout: 40_000 });
   }
 
   // Opens the list and clicks a language; waits for the new page
+  // Waits for the server's answer with the NEW page (redirects like 302 are skipped), not for the
+  // "framenavigated" event: that also fires for jumps inside the page (#jupiterx-main), so on a busy
+  // machine the test sometimes went on while the old page was still shown (14 Dec 2026).
   async choose(name: string) {
     await this.open();
-    await Promise.all([
-      this.page.waitForEvent('framenavigated', { predicate: (f) => f === this.page.mainFrame() }),
+    const mainFrame = this.page.mainFrame();
+    const [response] = await Promise.all([
+      this.page.waitForResponse(
+        (r) => r.request().isNavigationRequest() && r.request().frame() === mainFrame && (r.status() < 300 || r.status() >= 400),
+        { timeout: 45_000 },
+      ),
       this.option(name).click(),
     ]);
-    await this.page.waitForLoadState('domcontentloaded');
+    // ... and until the browser really shows that page
+    await this.page.waitForURL(response.url(), { waitUntil: 'domcontentloaded', timeout: 45_000 });
   }
 }

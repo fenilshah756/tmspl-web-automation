@@ -6,6 +6,9 @@ import { languages, translatedPages, switchOrder, dutchMenuIssue, LanguageName }
 
 const language = (name: LanguageName) => languages.find((l) => l.name === name)!;
 const pathOf = (url: string) => new URL(url).pathname;
+// A language switch on the live site sometimes takes longer than the usual 5 s check: the right page
+// arrived just too late in 3 checks (14 Dec 2026). A wrong page still fails, after this wait.
+const pageArrives = { timeout: 30_000 };
 
 test('TC-LS-001 switcher shows the current language and lists the other four @regression', async ({ page }) => {
   const basePage = new BasePage(page);
@@ -22,6 +25,8 @@ test('TC-LS-001 switcher shows the current language and lists the other four @re
 // one after the other (FR -> NL -> ES -> UK -> back to US).
 for (const translated of translatedPages) {
   test(`TC-LS-002 ${translated.name} - switcher opens the same page in every language @regression`, async ({ page, isMobile }) => {
+    // 5 page loads in one test: 35-50 s normally, so one slow page went over the 60 s default
+    test.setTimeout(3 * 60_000);
     const basePage = new BasePage(page);
     const switcher = new LanguageSwitcher(page);
     const menu = new MainMenu(page, isMobile);
@@ -44,11 +49,11 @@ for (const translated of translatedPages) {
           test.info().annotations.push({ type: 'known issue', description: `${translated.name}: choosing ${target} lands on ${broken.landsOn}` });
           await expect.soft(switcher.current, `KNOWN ISSUE seems FIXED: ${translated.name} now switches to ${target} - remove it from switchBroken in src/data/languages.ts`)
             .toHaveText(broken.landsOn);
-          await expect.soft(page).toHaveURL((url) => pathOf(url.toString()) === translated.versions[broken.landsOn].path);
+          await expect.soft(page).toHaveURL((url) => pathOf(url.toString()) === translated.versions[broken.landsOn].path, pageArrives);
           currentLanguage = broken.landsOn;
           return; // carry on with the next language from here
         } else {
-          await expect.soft(page, 'address of the translated page').toHaveURL((url) => pathOf(url.toString()) === expected.path);
+          await expect.soft(page, 'address of the translated page').toHaveURL((url) => pathOf(url.toString()) === expected.path, pageArrives);
         }
 
         const lang = language(target);
