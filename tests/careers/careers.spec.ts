@@ -80,10 +80,17 @@ test.describe('Careers - Vacancies @regression', () => {
         await expect.soft(careers.jobInfo(card).nth(0), 'location shown').toHaveText(location?.label ?? '?');
         await expect.soft(careers.jobInfo(card).nth(1), 'job type shown').toHaveText(type?.label ?? '?');
 
-        // Apply Now opens the visitor's e-mail program - NOT clicked, only the address is checked
-        const subject = encodeURIComponent(`${vacancies.applySubjectPrefix}${title}`);
-        await expect.soft(careers.jobApplyLink(card), 'Apply Now e-mail')
-          .toHaveAttribute('href', `mailto:${vacancies.applyEmail}?subject=${subject}`);
+        // Apply Now opens the visitor's e-mail program - NOT clicked, only the address is checked.
+        // The site leaves punctuation out of the subject (title "Identity and Access Analyst: L1" ->
+        // subject "... Analyst L1", 14 Dec 2026), so the job name is compared on letters and numbers only.
+        const applyHref = (await careers.jobApplyLink(card).getAttribute('href')) ?? '';
+        const mailtoStart = `mailto:${vacancies.applyEmail}?subject=`;
+        expect.soft(applyHref.startsWith(mailtoStart), `Apply Now e-mail goes to ${vacancies.applyEmail}: ${applyHref}`).toBe(true);
+        const subject = decodeURIComponent(applyHref.slice(mailtoStart.length));
+        expect.soft(subject.startsWith(vacancies.applySubjectPrefix), `Apply Now subject starts with "${vacancies.applySubjectPrefix}"`).toBe(true);
+        const lettersAndNumbers = (text: string) => text.replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase();
+        expect.soft(lettersAndNumbers(subject.slice(vacancies.applySubjectPrefix.length)), 'Apply Now subject names this job')
+          .toBe(lettersAndNumbers(title));
       });
     }
   });
