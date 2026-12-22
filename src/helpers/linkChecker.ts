@@ -17,13 +17,26 @@ export type LinkResult = {
 
 const fileExtension = /\.(jpe?g|png|gif|svg|webp|ico|pdf|zip|mp4|webm|css|js)$/i;
 
+// new URL() throws on anything that is not a real web address. The pages we read are
+// live, so one typo in one href (for example href="https://") must not stop the whole
+// check: parse safely and let the caller decide what to do with a bad address.
+export function parseUrl(url: string) {
+  try {
+    return new URL(url);
+  } catch {
+    return null;
+  }
+}
+
 export function isOurSite(url: string, baseURL: string) {
-  return new URL(url).host === new URL(baseURL).host;
+  const u = parseUrl(url);
+  return !!u && u.host === new URL(baseURL).host;
 }
 
 // A link on our site that should open a web page (not an image, PDF ...)
 export function isPageLink(url: string, baseURL: string) {
-  const u = new URL(url);
+  const u = parseUrl(url);
+  if (!u) return false;
   return isOurSite(url, baseURL) && !fileExtension.test(u.pathname) && !u.pathname.startsWith('/wp-');
 }
 
@@ -48,7 +61,10 @@ export async function collectLinks(page: Page, found: Map<string, Found>, area: 
   area);
   const pagePath = new URL(page.url()).pathname;
   for (const item of items) {
-    if (!/^https?:/.test(item.url)) continue;
+    // Leaves out mailto:, tel:, javascript: and "#" links - and also anything the browser
+    // could not turn into a real address, which a regex on the start of the text misses.
+    const parsed = parseUrl(item.url);
+    if (!parsed || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) continue;
     const url = item.url.split('#')[0];
     const entry = found.get(url) ?? { url, kind: item.kind, pages: new Set<string>() };
     entry.pages.add(pagePath);
@@ -64,7 +80,13 @@ async function fetchOnce(request: APIRequestContext, url: string) {
 // Checks one address and decides: ok / broken / unchecked / skipped
 export async function checkLink(request: APIRequestContext, item: Found, baseURL: string): Promise<LinkResult> {
   const result: LinkResult = { url: item.url, kind: item.kind, verdict: 'ok', pages: [...item.pages] };
-  const skip = linkCheck.skipHosts.find((s) => s.host === new URL(item.url).host);
+
+  // An address the browser cannot read is broken for the visitor too. Report it as a
+  // normal result: throwing here would stop every other link in the same run.
+  const parsed = parseUrl(item.url);
+  if (!parsed) return { ...result, verdict: 'broken', reason: 'not a valid web address' };
+
+  const skip = linkCheck.skipHosts.find((s) => s.host === parsed.host);
   if (skip) return { ...result, verdict: 'skipped', reason: skip.reason };
 
   const ours = isOurSite(item.url, baseURL);
@@ -112,7 +134,18 @@ export async function checkLinks(request: APIRequestContext, items: Found[], bas
   const worker = async () => {
     while (next < items.length) {
       const item = items[next++];
-      results.push(await checkLink(request, item, baseURL));
+      try {
+        results.push(await checkLink(request, item, baseURL));
+      } catch (e) {
+        // Never let one address stop the other checks - report it and carry on.
+        results.push({
+          url: item.url,
+          kind: item.kind,
+          verdict: 'unchecked',
+          reason: `could not be checked: ${(e as Error).message.split('\n')[0]}`,
+          pages: [...item.pages],
+        });
+      }
     }
   };
   await Promise.all(Array.from({ length: linkCheck.parallelRequests }, worker));
@@ -126,7 +159,8 @@ export async function checkLinks(request: APIRequestContext, items: Found[], bas
 export async function recheckInBrowser(page: Page, results: LinkResult[]) {
   for (const r of results) {
     if (r.verdict !== 'unchecked') continue;
-    const rule = linkCheck.browserRecheck.find((x) => x.host === new URL(r.url).host);
+    const host = parseUrl(r.url)?.host;
+    const rule = host ? linkCheck.browserRecheck.find((x) => x.host === host) : undefined;
     if (!rule) continue;
     const answers: string[] = [];
     for (let attempt = 1; attempt <= linkCheck.browserRecheckTries; attempt++) {
