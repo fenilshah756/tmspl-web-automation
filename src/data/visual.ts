@@ -23,10 +23,11 @@ export const visualMasks = [
 ];
 
 // Parts taken OUT of the layout for the picture: they change height while loading and push everything below them
-// (both are checked by the footer tests, so nothing is lost)
+// (footer parts are checked by the footer tests; job cards by the careers tests - content only, not their look)
 export const visualRemove = [
   '.cf-turnstile', '[class*="turnstile" i]', // Cloudflare "Verify you are human" box
   'footer [class*="elementor-widget-raven-posts"]', 'footer .raven-posts', 'footer .elementor-posts', // Recent Insights (change with every new post)
+  'article.vac-card', // job cards on the Vacancies page (change whenever a job is added or closed)
 ];
 
 // Floating parts that are hidden while the picture is taken (a mask would change size, e.g. when the chat opens its greeting)
