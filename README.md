@@ -30,6 +30,7 @@ tmspl-web-automation/
 │   │   ├── headerTools.ts  #   dark mode + accessibility toolbar: switches, colours, texts per language
 │   │   ├── cookies.ts      #   cookie banner: buttons, categories, video page, language known issues
 │   │   ├── contentPages.ts #   stories, posts, legal pages, 404 page: minimum words, known issues
+│   │   ├── consoleErrors.ts #  console errors we do NOT fail on (third-party, blamed on our page)
 │   │   ├── visual.ts       #   visual comparison: pages, masked/hidden moving parts, allowed difference
 │   │   ├── seoSpeed.ts     #   SEO rules (title/description length), speed limits, known issues per page
 │   │   └── navigation.ts   #   every menu journey (Home > menu > page)
@@ -44,7 +45,8 @@ tmspl-web-automation/
 │   │   └── pageFacts.ts    # reads title, H1, description, share image, canonical … from a page's HTML
 │   └── pages/              # Page Objects: locators + actions per page
 │       ├── BasePage.ts     # shared: open page, cookie banner, links,
-│       │                   #   images without alt, console errors (own site only)
+│       │                   #   images without alt, console errors (own site only,
+│       │                   #   minus the known ones in data/consoleErrors.ts)
 │       ├── HomePage.ts
 │       ├── ContactPage.ts
 │       ├── ProductPage.ts  # one object for all product pages

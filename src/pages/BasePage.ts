@@ -1,4 +1,5 @@
 import { Page } from '@playwright/test';
+import { matchKnownConsoleError } from '../data/consoleErrors';
 
 export class BasePage {
   constructor(readonly page: Page) {}
@@ -36,16 +37,30 @@ export class BasePage {
   }
 
   // Starts collecting browser console errors - call BEFORE opening the page.
-  // Only errors coming from OUR site are kept. Errors from third-party tools
-  // (HubSpot chat, Google Analytics, Cookiebot ...) are ignored - our team cannot fix them.
-  collectConsoleErrors() {
+  //
+  // Two kinds of error are left out of the returned list:
+  //  1. Errors coming from a third-party file (HubSpot chat, Google Analytics,
+  //     Cookiebot ...) - our team cannot fix them.
+  //  2. Errors listed in src/data/consoleErrors.ts - third-party problems that the
+  //     browser blames on our page, so rule 1 cannot catch them.
+  //
+  // Pass an array as `ignored` to also see the errors of kind 2 that were skipped
+  // (useful to notice when a known problem has finally been fixed):
+  //     const ignored: string[] = [];
+  //     const errors = page.collectConsoleErrors(ignored);
+  collectConsoleErrors(ignored: string[] = []) {
     const ourHost = new URL(process.env.BASE_URL!).host;
     const errors: string[] = [];
     this.page.on('console', (msg) => {
       if (msg.type() !== 'error') return;
       const source = msg.location().url;
       const fromOurSite = !source || new URL(source).host === ourHost;
-      if (fromOurSite) errors.push(`${msg.text()}  (at ${source || 'page'})`);
+      if (!fromOurSite) return;
+
+      const line = `${msg.text()}  (at ${source || 'page'})`;
+      const known = matchKnownConsoleError(line);
+      if (known) ignored.push(`${known.name}: ${line}`);
+      else errors.push(line);
     });
     return errors;
   }

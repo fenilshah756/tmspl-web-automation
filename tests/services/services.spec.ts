@@ -12,7 +12,10 @@ const fixedMessage = (service: Service, issue: KnownIssue) =>
 for (const service of services) {
   test(`What We Do - ${service.name} @regression`, async ({ page, request }) => {
     const servicePage = new ServicePage(page);
-    const consoleErrors = servicePage.collectConsoleErrors();
+    // Errors we knowingly tolerate (src/data/consoleErrors.ts) land in `ignored`,
+    // so the report still shows them instead of hiding them completely.
+    const ignoredConsoleErrors: string[] = [];
+    const consoleErrors = servicePage.collectConsoleErrors(ignoredConsoleErrors);
 
     await test.step('TC-SV-001 page opens with the right title', async () => {
       const response = await servicePage.goto(service.path);
@@ -70,6 +73,9 @@ for (const service of services) {
     });
 
     await test.step('TC-SV-007 no browser console errors', async () => {
+      for (const ignored of new Set(ignoredConsoleErrors)) {
+        test.info().annotations.push({ type: 'known console error', description: ignored });
+      }
       expect.soft(consoleErrors, 'console errors').toEqual([]);
     });
   });
